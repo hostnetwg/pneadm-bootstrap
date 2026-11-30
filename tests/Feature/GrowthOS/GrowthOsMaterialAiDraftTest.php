@@ -1130,6 +1130,27 @@ class GrowthOsMaterialAiDraftTest extends TestCase
         }
     }
 
+    public function test_graphic_accepts_long_visual_direction_up_to_limit(): void
+    {
+        $user = $this->readyProject();
+        $limit = MaterialDraftTask::GRAPHIC_VISUAL_DIRECTION_MAX_CHARS;
+
+        $long = array_merge($this->graphicPayload(), [
+            'visual_direction' => str_repeat('Kierunek wizualny. ', 80),
+        ]);
+        $this->assertGreaterThan(800, mb_strlen($long['visual_direction']));
+        $this->assertLessThanOrEqual($limit, mb_strlen($long['visual_direction']));
+        $this->provider->payload = $long;
+        $this->requestFor($user, self::GRAPHIC)->assertSessionHas('success');
+        $this->assertNotNull($this->proposal(self::GRAPHIC));
+
+        $tooLong = array_merge($this->graphicPayload(), [
+            'visual_direction' => str_repeat('a', $limit + 1),
+        ]);
+        $this->provider->payload = $tooLong;
+        $this->requestFor($user, self::GRAPHIC)->assertSessionHas('error', self::INVALID_MESSAGE);
+    }
+
     public function test_graphic_apply_writes_brief_with_graphic_versions(): void
     {
         $user = $this->readyProject();

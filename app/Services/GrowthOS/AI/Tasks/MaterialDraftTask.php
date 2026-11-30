@@ -64,6 +64,9 @@ final class MaterialDraftTask implements GrowthAiTask
 
     public const GRAPHIC_FORMATS = '16:9 (1920×1080) i kwadrat (1080×1080)';
 
+    /** Soft ceiling for detailed cycle style briefs (composition, palette, both formats). */
+    public const GRAPHIC_VISUAL_DIRECTION_MAX_CHARS = 2000;
+
     public const MAIL_MATERIAL_KEY = 'main-mail';
 
     public const MAIL_PROFILE = 'main_mail_v1';
@@ -189,7 +192,7 @@ final class MaterialDraftTask implements GrowthAiTask
         'headline' => 160,
         'subtitle' => 160,
         'cta' => 40,
-        'visual_direction' => 800,
+        'visual_direction' => self::GRAPHIC_VISUAL_DIRECTION_MAX_CHARS,
         'image_prompt' => 4000,
         'alt_text' => 300,
         'change_summary' => 1000,

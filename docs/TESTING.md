@@ -255,6 +255,11 @@ Szczegóły provision PNEDU: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNED
 - `sail artisan test --filter='test_graphic_refine_sends_the_unsaved_brief|test_image_description_refine_apply|test_revise_edits_the_clean_image'`
 - Ręcznie: na grafice głównej widać „Popraw mój brief”, „Popraw ten opis” i przy obrazie „Popraw ten obraz”. Nie klikać przy włączonym AI bez potrzeby.
 
+## Weryfikacja PNE Growth OS — limit visual_direction briefu grafiki (2026-11-30)
+
+- `sail artisan test --filter=test_graphic_accepts_long_visual_direction_up_to_limit`
+- Limit pola `visual_direction`: 2000 znaków (`MaterialDraftTask::GRAPHIC_VISUAL_DIRECTION_MAX_CHARS`). Ręcznie: po zapisie dłuższego promptu stylu cyklu TIK „Poproś AI o nowy brief” nie powinno kończyć się odrzuceniem samego limitu 800.
+
 ## Weryfikacja PNE Growth OS — logo na grafice (DEC-042, 2026-10-03)
 
 - `sail artisan test --filter=test_logos_are_placed_on_the_finished_image`
