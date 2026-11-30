@@ -50,10 +50,10 @@
                                 <input type="hidden" name="urgent" value="0">
                                 <input class="form-check-input" type="checkbox" name="urgent" id="urgent" value="1" @checked($urgent)>
                                 <label class="form-check-label" for="urgent">
-                                    Pilne
+                                    Pilne i nowe
                                 </label>
                             </div>
-                            <div class="form-text mb-2">Dzisiaj i po terminie następnego działania (bez zakończonych).</div>
+                            <div class="form-text mb-2">Nowe sprawy oraz następne działanie dzisiaj albo po terminie (bez zakończonych).</div>
                             <div class="d-flex gap-2">
                                 <button type="submit" class="btn btn-outline-primary">Filtruj</button>
                                 <a href="{{ route('closed-training-cases.index', array_filter(['sort' => $sort, 'dir' => $sort ? $dir : null])) }}" class="btn btn-outline-secondary">Wyczyść</a>

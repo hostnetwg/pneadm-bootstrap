@@ -57,9 +57,14 @@ class ClosedTrainingCaseController extends Controller
             ->when($status === 'all', fn ($query) => $query)
             ->when(array_key_exists($status, ClosedTrainingCase::statusOptions()), fn ($query) => $query->where('status', $status))
             ->when($urgent && $status !== ClosedTrainingCase::STATUS_CLOSED, function ($query) use ($endOfToday) {
-                $query->whereNotIn('status', ClosedTrainingCase::terminalStatuses())
-                    ->whereNotNull('next_action_at')
-                    ->where('next_action_at', '<=', $endOfToday);
+                $query->where(function ($inner) use ($endOfToday) {
+                    $inner->where('status', ClosedTrainingCase::STATUS_NEW)
+                        ->orWhere(function ($due) use ($endOfToday) {
+                            $due->whereNotIn('status', ClosedTrainingCase::terminalStatuses())
+                                ->whereNotNull('next_action_at')
+                                ->where('next_action_at', '<=', $endOfToday);
+                        });
+                });
             })
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {

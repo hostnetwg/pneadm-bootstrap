@@ -2536,16 +2536,22 @@ class ClosedTrainingCaseTest extends TestCase
             'closed_at' => now(),
             'next_action_at' => now()->subDay(),
         ]);
+        $this->makeCase([
+            'topic' => 'UNIQ-FRESH-NEW-CASE',
+            'status' => ClosedTrainingCase::STATUS_NEW,
+            'next_action_at' => null,
+        ]);
 
         $this->actingAs($user)
             ->get(route('closed-training-cases.index'))
             ->assertOk()
-            ->assertSee('Pilne')
+            ->assertSee('Pilne i nowe')
             ->assertSee('Statystyki:')
             ->assertSee('do załatwienia dzisiaj:')
             ->assertSee('po terminie:')
             ->assertSee('UNIQ-OVERDUE-CASE')
             ->assertSee('UNIQ-TODAY-CASE')
+            ->assertSee('UNIQ-FRESH-NEW-CASE')
             ->assertDontSee('UNIQ-LATER-CASE')
             ->assertDontSee('UNIQ-CLOSED-STAT');
 
