@@ -173,7 +173,9 @@ class ClosedTrainingCaseService
             ? $attributes['closed_outcome']
             : null;
         $case->assignee_user_id = $attributes['assignee_user_id'];
-        $case->waiting_on = $attributes['waiting_on'] ?? $case->waiting_on;
+        if (array_key_exists('waiting_on', $attributes)) {
+            $case->waiting_on = $attributes['waiting_on'];
+        }
         $case->next_action = $attributes['next_action'];
         $case->next_action_at = $attributes['next_action_at'];
 

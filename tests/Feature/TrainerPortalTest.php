@@ -58,6 +58,7 @@ class TrainerPortalTest extends TestCase
             ->from(route('closed-training-cases.show', $case))
             ->post(route('closed-training-cases.trainer-panel.send', $case), [
                 'trainer_panel_message' => 'Proszę o termin.',
+                'notify_email' => '1',
             ])
             ->assertRedirect(route('closed-training-cases.show', $case))
             ->assertSessionHasErrors('show_in_trainer_panel');
@@ -72,6 +73,7 @@ class TrainerPortalTest extends TestCase
             ->from(route('closed-training-cases.show', $case))
             ->post(route('closed-training-cases.trainer-panel.send', $case), [
                 'trainer_panel_message' => 'Proszę o termin.',
+                'notify_email' => '1',
             ])
             ->assertRedirect(route('closed-training-cases.show', $case))
             ->assertSessionHasErrors('show_in_trainer_panel');
@@ -97,6 +99,9 @@ class TrainerPortalTest extends TestCase
         $this->actingAs($user)
             ->post(route('closed-training-cases.trainer-panel.send', $case), [
                 'trainer_panel_message' => 'Proszę o termin w grudniu.',
+                'notify_panel' => '1',
+                'notify_email' => '1',
+                'notify_sms' => '1',
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
@@ -165,6 +170,47 @@ class TrainerPortalTest extends TestCase
         $case->refresh();
         $this->assertFalse($case->show_in_trainer_panel);
         $this->assertNotNull($case->start_date);
+    }
+
+    public function test_share_form_defaults_to_panel_and_email_and_disables_sms_without_phone(): void
+    {
+        [$user, $instructor, $case] = $this->fixtures();
+        $instructor->update(['phone' => null]);
+        $case->update(['instructor_id' => $instructor->id]);
+
+        $html = $this->actingAs($user)
+            ->get(route('closed-training-cases.show', $case))
+            ->assertOk()
+            ->assertSee('Wyślij powiadomienia')
+            ->assertSee('SMS (brak numeru)', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/id="notify_panel"[^>]*checked/i', $html);
+        $this->assertMatchesRegularExpression('/id="notify_email"[^>]*checked/i', $html);
+        $this->assertMatchesRegularExpression('/id="notify_sms"[^>]*disabled/i', $html);
+    }
+
+    public function test_share_can_send_email_without_panel_or_sms(): void
+    {
+        Mail::fake();
+        $this->mock(SmsapiClient::class, function ($mock): void {
+            $mock->shouldReceive('sendSms')->never();
+        });
+
+        [$user, $instructor, $case] = $this->fixtures(sms: true);
+        $case->update(['instructor_id' => $instructor->id]);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.trainer-panel.send', $case), [
+                'trainer_panel_message' => 'Tylko e-mail.',
+                'notify_email' => '1',
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $this->assertTrue($case->fresh()->show_in_trainer_panel);
+        $this->assertSame(0, TrainerPortalNotification::query()->count());
+        Mail::assertSent(TrainerPortalCaseSharedMail::class);
     }
 
     /**

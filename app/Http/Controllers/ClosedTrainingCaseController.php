@@ -43,7 +43,11 @@ class ClosedTrainingCaseController extends Controller
         $status = (string) $request->query('status', 'open');
         $search = trim((string) $request->query('q', ''));
         $trainer = $this->trainerFilter($request);
+        // Domyślnie włączone: checkbox GET z hidden=0 + value=1.
+        $urgent = $request->boolean('urgent', true);
         [$sort, $dir] = $this->resolveListSort($request);
+        $endOfToday = Carbon::now('Europe/Warsaw')->endOfDay()->utc();
+        $now = now();
 
         $query = ClosedTrainingCase::query()
             ->with(['assignee', 'instructor', 'course.instructor', 'trainingOffer'])
@@ -52,6 +56,11 @@ class ClosedTrainingCaseController extends Controller
             ->when($status === 'open', fn ($query) => $query->whereIn('status', [ClosedTrainingCase::STATUS_NEW, ClosedTrainingCase::STATUS_IN_PROGRESS]))
             ->when($status === 'all', fn ($query) => $query)
             ->when(array_key_exists($status, ClosedTrainingCase::statusOptions()), fn ($query) => $query->where('status', $status))
+            ->when($urgent && $status !== ClosedTrainingCase::STATUS_CLOSED, function ($query) use ($endOfToday) {
+                $query->whereNotIn('status', ClosedTrainingCase::terminalStatuses())
+                    ->whereNotNull('next_action_at')
+                    ->where('next_action_at', '<=', $endOfToday);
+            })
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($inner) use ($search) {
                     $inner->where('topic', 'like', "%{$search}%")
@@ -116,12 +125,29 @@ class ClosedTrainingCaseController extends Controller
             'status' => $status,
             'search' => $search,
             'trainer' => $trainer,
+            'urgent' => $urgent,
             'trainers' => Instructor::query()
                 ->orderBy('last_name')
                 ->orderBy('first_name')
                 ->get(['id', 'title', 'first_name', 'last_name', 'is_active']),
             'sort' => $sort,
             'dir' => $dir,
+            'stats' => [
+                'closed' => ClosedTrainingCase::query()
+                    ->where('status', ClosedTrainingCase::STATUS_CLOSED)
+                    ->count(),
+                'due_today' => ClosedTrainingCase::query()
+                    ->whereNotIn('status', ClosedTrainingCase::terminalStatuses())
+                    ->whereNotNull('next_action_at')
+                    ->where('next_action_at', '>=', $now)
+                    ->where('next_action_at', '<=', $endOfToday)
+                    ->count(),
+                'overdue' => ClosedTrainingCase::query()
+                    ->whereNotIn('status', ClosedTrainingCase::terminalStatuses())
+                    ->whereNotNull('next_action_at')
+                    ->where('next_action_at', '<', $now)
+                    ->count(),
+            ],
         ]);
     }
 
@@ -389,6 +415,9 @@ class ClosedTrainingCaseController extends Controller
     {
         $data = $request->validate([
             'trainer_panel_message' => ['nullable', 'string', 'max:2000'],
+            'notify_panel' => ['nullable', 'boolean'],
+            'notify_email' => ['nullable', 'boolean'],
+            'notify_sms' => ['nullable', 'boolean'],
         ], [
             'trainer_panel_message.max' => 'Wiadomość do trenera może mieć najwyżej 2000 znaków.',
         ]);
@@ -397,6 +426,11 @@ class ClosedTrainingCaseController extends Controller
             $closedTrainingCase,
             $request->user(),
             $data['trainer_panel_message'] ?? null,
+            [
+                'panel' => $request->boolean('notify_panel'),
+                'email' => $request->boolean('notify_email'),
+                'sms' => $request->boolean('notify_sms'),
+            ],
         );
 
         $redirect = redirect()
@@ -445,14 +479,20 @@ class ClosedTrainingCaseController extends Controller
             'note_channel_other.required' => 'Doprecyzuj formę kontaktu.',
         ]);
 
-        $this->cases->updateHandling($closedTrainingCase, [
+        $handling = [
             'status' => $data['status'],
             'closed_outcome' => $this->blankToNull($data['closed_outcome'] ?? null),
             'assignee_user_id' => $data['assignee_user_id'] ?? null,
-            'waiting_on' => $this->blankToNull($data['waiting_on'] ?? null),
             'next_action' => $this->blankToNull($data['next_action'] ?? null),
             'next_action_at' => $data['next_action_at'] ?? null,
-        ], $request->user());
+        ];
+
+        // Puste „—” = bez zmiany dotychczasowego ruchu. Jawna wartość (w tym „Brak”) zapisuje się.
+        if (array_key_exists('waiting_on', $data) && filled($data['waiting_on'])) {
+            $handling['waiting_on'] = $data['waiting_on'];
+        }
+
+        $this->cases->updateHandling($closedTrainingCase, $handling, $request->user());
 
         $handlingNote = trim((string) ($data['handling_note'] ?? ''));
         if ($handlingNote !== '') {

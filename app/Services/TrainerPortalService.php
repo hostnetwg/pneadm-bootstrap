@@ -62,7 +62,11 @@ class TrainerPortalService
             return ['warning' => null];
         }
 
-        $warning = $this->notifyTrainer($case, $instructor, true, $actor);
+        $warning = $this->notifyTrainer($case, $instructor, $actor, [
+            'panel' => true,
+            'email' => true,
+            'sms' => true,
+        ]);
         $case->events()->create([
             'user_id' => $actor->id,
             'event_type' => ClosedTrainingCaseEvent::TYPE_UPDATED,
@@ -74,9 +78,10 @@ class TrainerPortalService
     }
 
     /**
+     * @param  array{panel?: bool, email?: bool, sms?: bool}  $notify
      * @return array{warning: ?string}
      */
-    public function shareWithMessage(ClosedTrainingCase $case, User $actor, ?string $message): array
+    public function shareWithMessage(ClosedTrainingCase $case, User $actor, ?string $message, array $notify = []): array
     {
         $instructor = $case->instructor_id
             ? Instructor::query()->find($case->instructor_id)
@@ -89,9 +94,17 @@ class TrainerPortalService
 
         $message = trim((string) $message);
         $message = $message === '' ? null : $message;
-        $previous = trim((string) $case->trainer_panel_message);
-        $previous = $previous === '' ? null : $previous;
         $wasShared = (bool) $case->show_in_trainer_panel;
+        $channels = [
+            'panel' => (bool) ($notify['panel'] ?? false),
+            'email' => (bool) ($notify['email'] ?? false),
+            'sms' => (bool) ($notify['sms'] ?? false),
+        ];
+        if ($channels['sms'] && ! $instructor->hasSmsablePhone()) {
+            throw ValidationException::withMessages([
+                'notify_sms' => 'Ten trener nie ma poprawnego numeru telefonu do SMS.',
+            ]);
+        }
 
         $case->show_in_trainer_panel = true;
         $case->trainer_panel_message = $message;
@@ -100,12 +113,22 @@ class TrainerPortalService
         }
         $case->save();
 
-        if ($wasShared && $previous === $message) {
-            return ['warning' => null];
+        $warning = $this->notifyTrainer($case, $instructor, $actor, $channels);
+        $body = ($wasShared ? 'Ponownie wysłano zapytanie do panelu trenera: ' : 'Sprawa pokazana w panelu trenera: ')
+            .$instructor->full_title_name.'.';
+        $sent = [];
+        if ($channels['panel']) {
+            $sent[] = 'panel';
         }
-
-        $warning = $this->notifyTrainer($case, $instructor, ! $wasShared, $actor);
-        $body = 'Sprawa pokazana w panelu trenera: '.$instructor->full_title_name.'.';
+        if ($channels['email']) {
+            $sent[] = 'e-mail';
+        }
+        if ($channels['sms']) {
+            $sent[] = 'SMS';
+        }
+        $body .= $sent === []
+            ? ' Bez dodatkowych powiadomień.'
+            : ' Powiadomienia: '.implode(', ', $sent).'.';
         if ($message !== null) {
             $body .= "\nWiadomość do trenera:\n".$message;
         }
@@ -135,45 +158,61 @@ class TrainerPortalService
         ]);
     }
 
-    private function notifyTrainer(ClosedTrainingCase $case, Instructor $instructor, bool $sendSms, User $actor): ?string
+    /**
+     * @param  array{panel?: bool, email?: bool, sms?: bool}  $channels
+     */
+    private function notifyTrainer(ClosedTrainingCase $case, Instructor $instructor, User $actor, array $channels): ?string
     {
-        $panelUrl = rtrim((string) config('marketing.pnedu_public_url'), '/').'/trener/zapytania/'.$case->id;
-        $topic = $case->trainingTopicLabel();
-
-        $notification = TrainerPortalNotification::query()->create([
-            'audience' => TrainerPortalNotification::AUDIENCE_TRAINER,
-            'pnedu_user_id' => $instructor->pnedu_user_id,
-            'closed_training_case_id' => $case->id,
-            'kind' => TrainerPortalNotification::KIND_CASE_SHARED,
-            'title' => 'Nowe zapytanie',
-            'body' => 'Zapytanie o szkolenie: '.$topic.'. Kontakt jest w panelu.',
-        ]);
-
-        $warning = null;
-
-        try {
-            $senderName = trim((string) $actor->name);
-            Mail::to($instructor->email)->send(new TrainerPortalCaseSharedMail(
-                $case,
-                $instructor,
-                $panelUrl,
-                $senderName !== '' ? $senderName : (string) $actor->email,
-            ));
-            $notification->email_sent_at = now();
-            $notification->save();
-        } catch (Throwable $exception) {
-            Log::warning('Trainer portal share mail failed', [
-                'case_id' => $case->id,
-                'exception' => $exception::class,
-            ]);
-            $warning = 'E-mail do trenera nie wyszedł.';
+        $wantPanel = (bool) ($channels['panel'] ?? false);
+        $wantEmail = (bool) ($channels['email'] ?? false);
+        $wantSms = (bool) ($channels['sms'] ?? false);
+        if (! $wantPanel && ! $wantEmail && ! $wantSms) {
+            return null;
         }
 
-        if (! $sendSms || ! $instructor->sms_notifications_enabled) {
+        $panelUrl = rtrim((string) config('marketing.pnedu_public_url'), '/').'/trener/zapytania/'.$case->id;
+        $topic = $case->trainingTopicLabel();
+        $warning = null;
+        $notification = null;
+
+        if ($wantPanel) {
+            $notification = TrainerPortalNotification::query()->create([
+                'audience' => TrainerPortalNotification::AUDIENCE_TRAINER,
+                'pnedu_user_id' => $instructor->pnedu_user_id,
+                'closed_training_case_id' => $case->id,
+                'kind' => TrainerPortalNotification::KIND_CASE_SHARED,
+                'title' => 'Nowe zapytanie',
+                'body' => 'Zapytanie o szkolenie: '.$topic.'. Kontakt jest w panelu.',
+            ]);
+        }
+
+        if ($wantEmail) {
+            try {
+                $senderName = trim((string) $actor->name);
+                Mail::to($instructor->email)->send(new TrainerPortalCaseSharedMail(
+                    $case,
+                    $instructor,
+                    $panelUrl,
+                    $senderName !== '' ? $senderName : (string) $actor->email,
+                ));
+                if ($notification) {
+                    $notification->email_sent_at = now();
+                    $notification->save();
+                }
+            } catch (Throwable $exception) {
+                Log::warning('Trainer portal share mail failed', [
+                    'case_id' => $case->id,
+                    'exception' => $exception::class,
+                ]);
+                $warning = 'E-mail do trenera nie wyszedł.';
+            }
+        }
+
+        if (! $wantSms) {
             return $warning;
         }
 
-        $phone = $this->normalizePhone($instructor->phone);
+        $phone = $instructor->smsablePhoneDigits();
         if ($phone === null) {
             return trim(($warning ? $warning.' ' : '').'SMS pominięty: brak poprawnego numeru telefonu trenera.');
         }
@@ -181,8 +220,10 @@ class TrainerPortalService
         $sms = 'PNE: nowe zapytanie '.ClosedTrainingCase::emailReference($case->id).'. Szczegóły w panelu trenera na pnedu.pl.';
         $result = $this->smsapi->sendSms($phone, $sms);
         if ($result['ok']) {
-            $notification->sms_sent_at = now();
-            $notification->save();
+            if ($notification) {
+                $notification->sms_sent_at = now();
+                $notification->save();
+            }
 
             return $warning;
         }
@@ -193,24 +234,5 @@ class TrainerPortalService
         ]);
 
         return trim(($warning ? $warning.' ' : '').'SMS do trenera nie wyszedł.');
-    }
-
-    private function normalizePhone(?string $raw): ?string
-    {
-        $digits = preg_replace('/\D+/', '', trim((string) $raw)) ?: '';
-        if ($digits === '') {
-            return null;
-        }
-        if (str_starts_with($digits, '0048')) {
-            $digits = substr($digits, 2);
-        }
-        if (strlen($digits) === 9) {
-            $digits = '48'.$digits;
-        }
-        if (! preg_match('/^48\d{9}$/', $digits)) {
-            return null;
-        }
-
-        return $digits;
     }
 }

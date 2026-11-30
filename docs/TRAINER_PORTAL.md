@@ -15,7 +15,7 @@ Na karcie instruktora w ADM są dwa pola:
 
 ## Sprawa
 
-Samo przypisanie instruktora nic nie pokazuje. Na sprawie zaznaczenie **Pokaż w panelu trenera** rozwija wiadomość do trenera. Sprawa wchodzi do panelu dopiero po **Wyślij**. Trener widzi tę wiadomość osobno, jako wiadomość od administratora. Przy pierwszym wysłaniu dostaje dzwonek, e-mail i SMS, jeśli SMS jest włączony. Na dole maila jest imię i nazwisko administratora, który wysłał zapytanie, oraz stopka NODN „Platforma Nowoczesnej Edukacji”.
+Samo przypisanie instruktora nic nie pokazuje. Na sprawie zaznaczenie **Pokaż w panelu trenera** rozwija wiadomość do trenera. Sprawa wchodzi do panelu dopiero po **Wyślij**. Trener widzi tę wiadomość osobno, jako wiadomość od administratora. Przy wysyłaniu wybierasz powiadomienia: panel trenera i e-mail (domyślnie włączone) oraz SMS (tylko gdy trener ma numer telefonu). Na dole maila jest imię i nazwisko administratora, który wysłał zapytanie, oraz stopka NODN „Platforma Nowoczesnej Edukacji”.
 
 **Wyłącz w panelu trenera** chowa sprawę z panelu. To samo robi odznaczenie checkboxa i **Zapisz ustalenia**. Termin, który trener już wpisał, zostaje na sprawie.
 

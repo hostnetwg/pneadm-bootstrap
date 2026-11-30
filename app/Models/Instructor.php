@@ -65,6 +65,33 @@ class Instructor extends Model
     }
 
     /**
+     * Numer w formacie SMSAPI (48XXXXXXXXX) albo null.
+     */
+    public function smsablePhoneDigits(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', trim((string) $this->phone)) ?: '';
+        if ($digits === '') {
+            return null;
+        }
+        if (str_starts_with($digits, '0048')) {
+            $digits = substr($digits, 2);
+        }
+        if (strlen($digits) === 9) {
+            $digits = '48'.$digits;
+        }
+        if (! preg_match('/^48\d{9}$/', $digits)) {
+            return null;
+        }
+
+        return $digits;
+    }
+
+    public function hasSmsablePhone(): bool
+    {
+        return $this->smsablePhoneDigits() !== null;
+    }
+
+    /**
      * Zwraca polską nazwę płci.
      */
     public function getGenderLabelAttribute()

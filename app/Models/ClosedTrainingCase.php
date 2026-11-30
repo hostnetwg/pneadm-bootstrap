@@ -65,6 +65,8 @@ class ClosedTrainingCase extends Model
 
     public const WAITING_ON_INSTRUCTOR = 'instructor';
 
+    public const WAITING_ON_NONE = 'none';
+
     /** @var list<string> */
     public const TEST_EMAIL_RECIPIENTS = [
         'waldemar.grabowski@hostnet.pl',
@@ -464,6 +466,7 @@ class ClosedTrainingCase extends Model
             self::WAITING_ON_PNE => 'PNE',
             self::WAITING_ON_SCHOOL => 'Szkoła',
             self::WAITING_ON_INSTRUCTOR => 'Prowadzący',
+            self::WAITING_ON_NONE => 'Brak',
         ];
     }
 
@@ -482,6 +485,7 @@ class ClosedTrainingCase extends Model
             self::WAITING_ON_PNE => 'text-bg-primary',
             self::WAITING_ON_SCHOOL => 'text-bg-warning',
             self::WAITING_ON_INSTRUCTOR => 'text-bg-success',
+            self::WAITING_ON_NONE => 'text-bg-light',
             default => 'text-bg-secondary',
         };
     }

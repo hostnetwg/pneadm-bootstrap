@@ -219,28 +219,30 @@
                         <div class="card-header fw-semibold">{{ $case->originalSubmissionHeading() }}</div>
                         <div class="card-body">
                             @if($originalRows = $case->originalSubmissionRows())
+                                @php
+                                    $originalMessage = $originalRows['Wiadomość'] ?? null;
+                                    $originalMetaRows = collect($originalRows)->except('Wiadomość');
+                                @endphp
                                 <dl class="row mb-0">
-                                    @foreach($originalRows as $label => $value)
+                                    @foreach($originalMetaRows as $label => $value)
                                         <dt class="col-sm-4">{{ $label }}</dt>
-                                        <dd class="col-sm-8" @if($label === 'Wiadomość') style="white-space: pre-wrap;" @endif>{{ $value }}</dd>
+                                        <dd class="col-sm-8">{{ $value }}</dd>
                                     @endforeach
                                 </dl>
+                                @if($originalMessage !== null)
+                                    <hr class="my-3">
+                                    <div class="fw-semibold mb-1">Wiadomość</div>
+                                    <div style="white-space: pre-wrap;">{{ $originalMessage }}</div>
+                                @endif
                             @else
                                 <p class="mb-0">Oryginał nie został zapisany.</p>
                             @endif
                         </div>
                     </div>
 
-                    <div class="card mb-4">
-                        <div class="card-header fw-semibold">Wiadomość</div>
-                        <div class="card-body">
-                            <p class="mb-0" style="white-space: pre-wrap;">{{ $case->message }}</p>
-                        </div>
-                    </div>
-
-                    <div class="card mb-4">
-                        <div class="card-header fw-semibold">Ustalenia (negocjacja)</div>
-                        <div class="card-body">
+                    <div class="card mb-4 border-warning">
+                        <div class="card-header fw-semibold bg-warning-subtle border-warning">Ustalenia (negocjacja)</div>
+                        <div class="card-body bg-warning-subtle">
                             <p class="small text-secondary mb-3">
                                 Cena = ryczałt za całe szkolenie zamknięte, PLN brutto.
                                 Wynagrodzenie instruktora = osobna kwota PLN brutto.
@@ -312,7 +314,10 @@
                                     <select name="instructor_id" id="instructor_id" class="form-select @error('instructor_id') is-invalid @enderror" @disabled($negotiationLocked)>
                                         <option value="">— nie wybrano —</option>
                                         @foreach($instructors as $instructor)
-                                            <option value="{{ $instructor->id }}" @selected((string) old('instructor_id', $case->instructor_id) === (string) $instructor->id)>
+                                            <option value="{{ $instructor->id }}"
+                                                    data-phone="{{ $instructor->phone }}"
+                                                    data-smsable="{{ $instructor->hasSmsablePhone() ? '1' : '0' }}"
+                                                    @selected((string) old('instructor_id', $case->instructor_id) === (string) $instructor->id)>
                                                 {{ $instructor->full_title_name }}
                                             </option>
                                         @endforeach
@@ -336,22 +341,72 @@
                                                 <div class="form-text">Odznaczenie checkboxa i „Zapisz ustalenia” też wyłącza zapytanie. Termin zostaje na sprawie.</div>
                                             </div>
                                         @endif
+                                        @php
+                                            $selectedInstructor = $instructors->firstWhere('id', (int) old('instructor_id', $case->instructor_id));
+                                            $selectedHasSmsPhone = $selectedInstructor?->hasSmsablePhone() ?? false;
+                                            $selectedSmsPhoneLabel = $selectedInstructor?->phone
+                                                ? trim((string) $selectedInstructor->phone)
+                                                : 'brak numeru';
+                                        @endphp
                                         <div id="trainer-share-fields" class="mt-3 {{ $trainerShareOpen ? '' : 'd-none' }}">
                                             <label for="trainer_panel_message" class="form-label">Wiadomość do trenera</label>
                                             <textarea form="trainer-panel-send" name="trainer_panel_message" id="trainer_panel_message" rows="4" maxlength="2000" class="form-control @error('trainer_panel_message') is-invalid @enderror">{{ old('trainer_panel_message', $case->trainer_panel_message) }}</textarea>
                                             @error('trainer_panel_message')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
-                                            <div class="form-text">Trener zobaczy ją w panelu jako wiadomość od administratora. Zapytanie pojawi się u niego dopiero po wysłaniu. Dzwonek, e-mail i SMS (jeśli jest włączony) idą przy pierwszym wysłaniu.</div>
-                                            <button type="submit" form="trainer-panel-send" class="btn btn-primary btn-sm mt-2">Wyślij</button>
+                                            <div class="form-text">Trener zobaczy ją w panelu jako wiadomość od administratora. Zapytanie pojawi się u niego dopiero po wysłaniu.</div>
+                                            <div class="d-flex flex-wrap align-items-center gap-3 mt-2">
+                                                <button type="submit" form="trainer-panel-send" class="btn btn-primary btn-sm">Wyślij</button>
+                                                <div class="small">
+                                                    <span class="me-1">Wyślij powiadomienia</span>
+                                                    <div class="form-check form-check-inline mb-0">
+                                                        <input class="form-check-input" type="checkbox" form="trainer-panel-send" name="notify_panel" id="notify_panel" value="1" @checked(old('notify_panel', '1') === '1')>
+                                                        <label class="form-check-label" for="notify_panel">Panel trenera</label>
+                                                    </div>
+                                                    <div class="form-check form-check-inline mb-0">
+                                                        <input class="form-check-input" type="checkbox" form="trainer-panel-send" name="notify_email" id="notify_email" value="1" @checked(old('notify_email', '1') === '1')>
+                                                        <label class="form-check-label" for="notify_email">E-mail</label>
+                                                    </div>
+                                                    <div class="form-check form-check-inline mb-0">
+                                                        <input class="form-check-input" type="checkbox" form="trainer-panel-send" name="notify_sms" id="notify_sms" value="1" @checked(old('notify_sms') === '1') @disabled(! $selectedHasSmsPhone)>
+                                                        <label class="form-check-label" for="notify_sms" id="notify_sms_label">SMS ({{ $selectedSmsPhoneLabel }})</label>
+                                                    </div>
+                                                    @error('notify_sms')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                     <script>
-                                        document.getElementById('show_in_trainer_panel')?.addEventListener('change', function () {
-                                            document.getElementById('trainer-share-fields')?.classList.toggle('d-none', !this.checked);
+                                        (function () {
+                                            const showToggle = document.getElementById('show_in_trainer_panel');
+                                            const shareFields = document.getElementById('trainer-share-fields');
                                             const value = document.getElementById('show_in_trainer_panel_value');
-                                            if (value) {
-                                                value.value = this.checked ? '1' : '0';
+                                            const instructorSelect = document.getElementById('instructor_id');
+                                            const notifySms = document.getElementById('notify_sms');
+                                            const notifySmsLabel = document.getElementById('notify_sms_label');
+
+                                            showToggle?.addEventListener('change', function () {
+                                                shareFields?.classList.toggle('d-none', !this.checked);
+                                                if (value) {
+                                                    value.value = this.checked ? '1' : '0';
+                                                }
+                                            });
+
+                                            function syncSmsOption() {
+                                                if (!instructorSelect || !notifySms || !notifySmsLabel) {
+                                                    return;
+                                                }
+                                                const option = instructorSelect.options[instructorSelect.selectedIndex];
+                                                const phone = (option?.getAttribute('data-phone') || '').trim();
+                                                const smsable = option?.getAttribute('data-smsable') === '1';
+                                                notifySms.disabled = !smsable;
+                                                if (!smsable) {
+                                                    notifySms.checked = false;
+                                                }
+                                                notifySmsLabel.textContent = 'SMS (' + (phone !== '' ? phone : 'brak numeru') + ')';
                                             }
-                                        });
+
+                                            instructorSelect?.addEventListener('change', syncSmsOption);
+                                            syncSmsOption();
+                                        })();
                                     </script>
                                     @if($negotiationLocked)
                                         <input type="hidden" name="instructor_id" value="{{ $case->instructor_id }}">
@@ -658,10 +713,26 @@
                 </div>
 
                 <div class="col-lg-5">
-                    <form method="POST" action="{{ route('closed-training-cases.update', $case) }}" class="card mb-4">
+                    <form method="POST"
+                          action="{{ route('closed-training-cases.update', $case) }}"
+                          id="closed-training-handling-form"
+                          class="card mb-4 shadow-sm position-sticky"
+                          style="top: 1rem; z-index: 1020; max-height: calc(100vh - 2rem); overflow-y: auto;"
+                          data-handling-sticky="1">
                         @csrf
                         @method('PUT')
-                        <div class="card-header fw-semibold">Obsługa</div>
+                        <div class="card-header fw-semibold d-flex align-items-center justify-content-between gap-2">
+                            <span>Obsługa</span>
+                            <button type="button"
+                                    id="closed-training-handling-pin"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    title="Przypnij — zostaje na swoim miejscu"
+                                    aria-pressed="false"
+                                    aria-label="Przypnij formularz obsługi">
+                                <i class="bi bi-pin-angle" aria-hidden="true"></i>
+                                <span data-handling-pin-label>Przypnij</span>
+                            </button>
+                        </div>
                         <div class="card-body">
                             <div class="mb-3">
                                 <label for="status" class="form-label">Status</label>
@@ -694,15 +765,18 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label for="waiting_on" class="form-label">Czyj ruch</label>
+                                <label for="waiting_on" class="form-label">
+                                    Czyj ruch
+                                    <span class="text-secondary fw-normal">· obecnie: {{ $case->waitingOnLabel() }}</span>
+                                </label>
                                 <select name="waiting_on" id="waiting_on" class="form-select @error('waiting_on') is-invalid @enderror">
-                                    <option value="">—</option>
+                                    <option value="" @selected(old('waiting_on', '') === null || old('waiting_on', '') === '')>— bez zmiany —</option>
                                     @foreach(\App\Models\ClosedTrainingCase::waitingOnOptions() as $value => $label)
-                                        <option value="{{ $value }}" @selected(old('waiting_on', $case->waiting_on) === $value)>{{ $label }}</option>
+                                        <option value="{{ $value }}" @selected((string) old('waiting_on', '') === (string) $value)>{{ $label }}</option>
                                     @endforeach
                                 </select>
                                 @error('waiting_on')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                                <div class="form-text">Kto ma wykonać następny ruch: PNE, szkoła albo prowadzący.</div>
+                                <div class="form-text">„Bez zmiany” zostawia dotychczasowy ruch na liście i w historii. „Brak” zapisuje się jawnie (np. po zamknięciu sprawy).</div>
                             </div>
                             @php
                                 $instructorOptionLabel = $case->listInstructorName();
@@ -758,7 +832,7 @@
                                 @error('next_action')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
                             <div class="mb-3">
-                                <label for="next_action_at" class="form-label">Termin</label>
+                                <label for="next_action_at" class="form-label">Termin następnego działania</label>
                                 <input type="datetime-local" name="next_action_at" id="next_action_at" value="{{ old('next_action_at', $case->next_action_at?->format('Y-m-d\TH:i')) }}" class="form-control @error('next_action_at') is-invalid @enderror">
                                 @error('next_action_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
@@ -1774,6 +1848,52 @@
             if (noteChannel) {
                 noteChannel.addEventListener('change', syncNoteChannelOtherVisibility);
                 syncNoteChannelOtherVisibility();
+            }
+
+            const handlingForm = document.getElementById('closed-training-handling-form');
+            const handlingPinBtn = document.getElementById('closed-training-handling-pin');
+            const handlingPinStorageKey = 'closed_training_case_handling_pinned';
+            if (handlingForm && handlingPinBtn) {
+                const handlingPinIcon = handlingPinBtn.querySelector('i.bi');
+                const handlingPinLabel = handlingPinBtn.querySelector('[data-handling-pin-label]');
+                const stickyStyle = 'top: 1rem; z-index: 1020; max-height: calc(100vh - 2rem); overflow-y: auto;';
+                const pinnedStyle = 'max-height: none; overflow-y: visible;';
+
+                const applyHandlingPin = function (pinned) {
+                    handlingForm.classList.toggle('position-sticky', !pinned);
+                    handlingForm.style.cssText = pinned ? pinnedStyle : stickyStyle;
+                    handlingForm.setAttribute('data-handling-sticky', pinned ? '0' : '1');
+                    handlingPinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+                    handlingPinBtn.setAttribute(
+                        'aria-label',
+                        pinned ? 'Odepnij formularz obsługi' : 'Przypnij formularz obsługi'
+                    );
+                    handlingPinBtn.title = pinned
+                        ? 'Odepnij — znów pływa przy przewijaniu'
+                        : 'Przypnij — zostaje na swoim miejscu';
+                    if (handlingPinIcon) {
+                        handlingPinIcon.className = pinned ? 'bi bi-pin-angle-fill' : 'bi bi-pin-angle';
+                    }
+                    if (handlingPinLabel) {
+                        handlingPinLabel.textContent = pinned ? 'Odepnij' : 'Przypnij';
+                    }
+                };
+
+                let handlingPinned = false;
+                try {
+                    handlingPinned = window.localStorage.getItem(handlingPinStorageKey) === '1';
+                } catch (e) {
+                    handlingPinned = false;
+                }
+                applyHandlingPin(handlingPinned);
+
+                handlingPinBtn.addEventListener('click', function () {
+                    handlingPinned = !handlingPinned;
+                    applyHandlingPin(handlingPinned);
+                    try {
+                        window.localStorage.setItem(handlingPinStorageKey, handlingPinned ? '1' : '0');
+                    } catch (e) {}
+                });
             }
 
         })();

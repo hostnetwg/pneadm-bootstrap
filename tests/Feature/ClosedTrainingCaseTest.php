@@ -476,7 +476,7 @@ class ClosedTrainingCaseTest extends TestCase
         );
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('Zakończona')
             ->assertSee('Przeprowadzone');
@@ -509,7 +509,7 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertDontSee('Sprawa niedogadana');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'closed']))
+            ->get(route('closed-training-cases.index', ['status' => 'closed', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('Sprawa niedogadana')
             ->assertSee('Anulowane');
@@ -535,7 +535,7 @@ class ClosedTrainingCaseTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('Kontakt')
             ->assertSee('Anna Kowalska')
@@ -572,7 +572,7 @@ class ClosedTrainingCaseTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('TERMIN:')
             ->assertSee('2026-11-04 16:00', false)
@@ -593,13 +593,14 @@ class ClosedTrainingCaseTest extends TestCase
         $this->actingAs($user)
             ->get(route('closed-training-cases.index', [
                 'status' => 'all',
+                'urgent' => '0',
                 'sort' => 'id',
                 'dir' => 'asc',
             ]))
             ->assertOk();
 
         $html = $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->getContent();
 
@@ -636,6 +637,7 @@ class ClosedTrainingCaseTest extends TestCase
         $html = $this->actingAs($user)
             ->get(route('closed-training-cases.index', [
                 'status' => 'all',
+                'urgent' => '0',
                 'sort' => 'last_activity',
                 'dir' => 'desc',
             ]))
@@ -671,14 +673,14 @@ class ClosedTrainingCaseTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['q' => '[SZ-'.$case->id.']', 'status' => 'all']))
+            ->get(route('closed-training-cases.index', ['q' => '[SZ-'.$case->id.']', 'status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('['.$case->referenceCode().']', false)
             ->assertSee('Szkolenie do wyszukania po symbolu')
             ->assertDontSee('Inna sprawa bez trafienia');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['q' => 'SZ-'.$case->id, 'status' => 'all']))
+            ->get(route('closed-training-cases.index', ['q' => 'SZ-'.$case->id, 'status' => 'all', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('Szkolenie do wyszukania po symbolu')
             ->assertDontSee('Inna sprawa bez trafienia');
@@ -2140,7 +2142,7 @@ class ClosedTrainingCaseTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $anna->id]))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $anna->id, 'urgent' => '0']))
             ->assertOk()
             ->assertSee('UNIQ-FILTER-ANNA')
             ->assertDontSee('UNIQ-FILTER-BARTEK')
@@ -2148,21 +2150,21 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertDontSee('UNIQ-FILTER-COURSE');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $bartek->id]))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $bartek->id, 'urgent' => '0']))
             ->assertOk()
             ->assertSee('UNIQ-FILTER-BARTEK')
             ->assertSee('UNIQ-FILTER-COURSE')
             ->assertDontSee('UNIQ-FILTER-ANNA');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => 'none']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => 'none', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('UNIQ-FILTER-NONE')
             ->assertDontSee('UNIQ-FILTER-ANNA')
             ->assertDontSee('UNIQ-FILTER-COURSE');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $anna->id, 'sort' => 'id']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'trainer' => $anna->id, 'sort' => 'id', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('trainer='.$anna->id, false);
 
@@ -2186,14 +2188,14 @@ class ClosedTrainingCaseTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'q' => 'UNIQ-LINKED-CASE-TOPIC']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'q' => 'UNIQ-LINKED-CASE-TOPIC', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('[Szkolenie id: '.$course->id.']', false)
             ->assertSee(route('courses.show', $course), false)
             ->assertSee('ZAPLANOWANE');
 
         $this->actingAs($user)
-            ->get(route('closed-training-cases.index', ['status' => 'all', 'q' => 'UNIQ-PLAIN-CASE-TOPIC']))
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'q' => 'UNIQ-PLAIN-CASE-TOPIC', 'urgent' => '0']))
             ->assertOk()
             ->assertSee('UNIQ-PLAIN-CASE-TOPIC')
             ->assertDontSee('ZAPLANOWANE')
@@ -2453,6 +2455,114 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertDontSee('Przygotuj e-mail z podziękowaniem', false);
 
         $this->assertNotNull($waiting->id);
+    }
+
+    public function test_waiting_on_blank_keeps_previous_and_none_saves_brak(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase([
+            'topic' => 'Sprawa z ruchem',
+            'waiting_on' => ClosedTrainingCase::WAITING_ON_SCHOOL,
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.show', $case))
+            ->assertOk()
+            ->assertSee('obecnie: Szkoła')
+            ->assertSee('— bez zmiany —')
+            ->assertSee('Brak');
+
+        $this->actingAs($user)
+            ->put(route('closed-training-cases.update', $case), [
+                'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+                'assignee_user_id' => $user->id,
+                'waiting_on' => '',
+                'next_action' => 'Dalej czekamy na szkołę.',
+            ])
+            ->assertRedirect(route('closed-training-cases.show', $case));
+
+        $case->refresh();
+        $this->assertSame(ClosedTrainingCase::WAITING_ON_SCHOOL, $case->waiting_on);
+
+        $this->actingAs($user)
+            ->put(route('closed-training-cases.update', $case), [
+                'status' => ClosedTrainingCase::STATUS_CLOSED,
+                'closed_outcome' => ClosedTrainingCase::CLOSED_OUTCOME_DELIVERED,
+                'assignee_user_id' => $user->id,
+                'waiting_on' => ClosedTrainingCase::WAITING_ON_NONE,
+                'next_action' => null,
+            ])
+            ->assertRedirect(route('closed-training-cases.show', $case));
+
+        $case->refresh();
+        $this->assertSame(ClosedTrainingCase::WAITING_ON_NONE, $case->waiting_on);
+        $this->assertSame('Brak', $case->waitingOnLabel());
+        $this->assertTrue(
+            $case->events()->where('body', 'like', '%Czyj ruch: Szkoła → Brak%')->exists()
+        );
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
+            ->assertOk()
+            ->assertSee('Brak');
+    }
+
+    public function test_case_list_urgent_filter_and_stats(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $overdue = $this->makeCase([
+            'topic' => 'UNIQ-OVERDUE-CASE',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action' => 'Oddzwonić',
+            'next_action_at' => now()->subHours(2),
+        ]);
+        $dueToday = $this->makeCase([
+            'topic' => 'UNIQ-TODAY-CASE',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action' => 'Napisać',
+            'next_action_at' => now()->addHours(2),
+        ]);
+        $later = $this->makeCase([
+            'topic' => 'UNIQ-LATER-CASE',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action' => 'Później',
+            'next_action_at' => now()->addDays(3),
+        ]);
+        $closed = $this->makeCase([
+            'topic' => 'UNIQ-CLOSED-STAT',
+            'status' => ClosedTrainingCase::STATUS_CLOSED,
+            'closed_outcome' => ClosedTrainingCase::CLOSED_OUTCOME_DELIVERED,
+            'closed_at' => now(),
+            'next_action_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index'))
+            ->assertOk()
+            ->assertSee('Pilne')
+            ->assertSee('Statystyki:')
+            ->assertSee('do załatwienia dzisiaj:')
+            ->assertSee('po terminie:')
+            ->assertSee('UNIQ-OVERDUE-CASE')
+            ->assertSee('UNIQ-TODAY-CASE')
+            ->assertDontSee('UNIQ-LATER-CASE')
+            ->assertDontSee('UNIQ-CLOSED-STAT');
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['urgent' => '0', 'status' => 'open']))
+            ->assertOk()
+            ->assertSee('UNIQ-LATER-CASE')
+            ->assertSee('UNIQ-OVERDUE-CASE');
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['status' => 'closed']))
+            ->assertOk()
+            ->assertSee('UNIQ-CLOSED-STAT');
+
+        $this->assertTrue($overdue->nextActionIsOverdue());
+        $this->assertFalse($dueToday->nextActionIsOverdue());
+        $this->assertFalse($closed->nextActionIsOverdue());
     }
 
     private function makeCase(array $overrides = []): ClosedTrainingCase

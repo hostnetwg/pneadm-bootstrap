@@ -34,8 +34,8 @@
                             </select>
                         </div>
                         <div class="col-lg-3">
-                            <label for="trainer" class="form-label">Trener</label>
-                            <select name="trainer" id="trainer" class="form-select">
+                            <label for="trainer" class="form-label" title="Po powiązaniu ze szkoleniem liczy się trener szkolenia.">Trener</label>
+                            <select name="trainer" id="trainer" class="form-select" title="Po powiązaniu ze szkoleniem liczy się trener szkolenia.">
                                 <option value="" @selected($trainer === '')>Wszyscy</option>
                                 <option value="none" @selected($trainer === 'none')>Bez trenera</option>
                                 @foreach($trainers as $trainerOption)
@@ -44,13 +44,28 @@
                                     </option>
                                 @endforeach
                             </select>
-                            <div class="form-text">Po powiązaniu ze szkoleniem liczy się trener szkolenia.</div>
                         </div>
-                        <div class="col-lg-3 d-flex gap-2">
-                            <button type="submit" class="btn btn-outline-primary">Filtruj</button>
-                            <a href="{{ route('closed-training-cases.index', array_filter(['sort' => $sort, 'dir' => $sort ? $dir : null])) }}" class="btn btn-outline-secondary">Wyczyść</a>
+                        <div class="col-lg-3">
+                            <div class="form-check mb-2">
+                                <input type="hidden" name="urgent" value="0">
+                                <input class="form-check-input" type="checkbox" name="urgent" id="urgent" value="1" @checked($urgent)>
+                                <label class="form-check-label" for="urgent">
+                                    Pilne
+                                </label>
+                            </div>
+                            <div class="form-text mb-2">Dzisiaj i po terminie następnego działania (bez zakończonych).</div>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn btn-outline-primary">Filtruj</button>
+                                <a href="{{ route('closed-training-cases.index', array_filter(['sort' => $sort, 'dir' => $sort ? $dir : null])) }}" class="btn btn-outline-secondary">Wyczyść</a>
+                            </div>
                         </div>
                     </form>
+                    <div class="small text-secondary mt-3">
+                        Statystyki:
+                        zamknięte: <strong>{{ (int) ($stats['closed'] ?? 0) }}</strong>,
+                        do załatwienia dzisiaj: <strong>{{ (int) ($stats['due_today'] ?? 0) }}</strong>,
+                        po terminie: <strong class="{{ ($stats['overdue'] ?? 0) > 0 ? 'text-danger' : '' }}">{{ (int) ($stats['overdue'] ?? 0) }}</strong>
+                    </div>
                 </div>
             </div>
 
@@ -59,6 +74,7 @@
                     'q' => $search !== '' ? $search : null,
                     'status' => $status !== 'open' ? $status : null,
                     'trainer' => $trainer !== '' ? $trainer : null,
+                    'urgent' => $urgent ? null : '0',
                 ]);
                 $symbolDir = ($sort === 'id' && $dir === 'asc') ? 'desc' : 'asc';
                 $inquiryDir = ($sort === 'inquired_at' && $dir === 'desc') ? 'asc' : 'desc';
