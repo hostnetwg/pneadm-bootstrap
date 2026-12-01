@@ -33,7 +33,7 @@ Przy linku:
 
 ## Co widzi nauczyciel
 
-Strona ma górne menu pnedu.pl (w tym **Zaloguj się** i **Rejestracja**) oraz `noindex`. Nie ma jej w sitemapie. Nad filmem jest linia „Dostęp do nagrania: nazwa szkoły (link wygasa: data)”. Pod filmem **Zamknij** wraca na stronę główną.
+Strona ma górne menu pnedu.pl (w tym **Zaloguj się** i **Rejestracja**) oraz `noindex`. Nie ma jej w sitemapie. Nad filmem jest zielona belka: logo, „Dostęp do nagrania: nazwa szkoły (link wygasa: data)”, **Pełny ekran** / **Pomniejsz** i **Zamknij**. Pełny ekran obejmuje belkę razem z filmem. Przycisk pełnego ekranu Vimeo jest wyłączony (`fullscreen=0`), tak samo przycisk YouTube (`fs=0`).
 
 - Bez hasła: od razu odtwarzacz.
 - Z hasłem: najpierw pole hasła. Adres filmu nie jest w HTML, dopóki hasło nie jest poprawne. Poprawne hasło zostaje w sesji tej przeglądarki.
