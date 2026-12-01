@@ -148,6 +148,15 @@ Po zapisie ustawień adm czyści cache pnedu (`POST /api/internal/cache/survey-s
 Gdy włączone: pod autorem wyświetlana jest data wystawienia (`created_at`, `d.m.Y`, Europe/Warsaw)
 na kartach początkowych i dociągniętych przez „Pokaż więcej”.
 
+**Temat i prowadzący na homepage:** te same ustawienia, dwa osobne checkboxy
+(domyślnie **wyłączone**):
+
+- **Temat szkolenia** — `show_testimonial_course_topic_on_homepage`. Tytuł kursu z `survey_testimonials.course_id` (bez HTML).
+- **Prowadzący** — `show_testimonial_instructor_on_homepage`. Imię i nazwisko z karty instruktora, z tytułem naukowym. Przy płci żeńskiej podpis to „Prowadząca”.
+
+Puste dane (opinia bez szkolenia albo szkolenie bez instruktora) nie rysują pustej linii.
+Dotyczy pierwszych kart i „Pokaż więcej”. Migracja: `2026_12_01_210000_add_testimonial_course_meta_flags_to_survey_settings`.
+
 **pnedu homepage:** kolejność: **wyróżnione od najnowszych**, potem **pozostałe od najnowszych**
 (`is_featured` DESC, `created_at` DESC). `HomeController` ładuje pierwsze **6**;
 przycisk **Pokaż więcej** dociąga kolejne (`/fragments/homepage-testimonials`, bez już pokazanych).  

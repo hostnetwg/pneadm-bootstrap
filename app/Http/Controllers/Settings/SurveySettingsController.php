@@ -49,6 +49,8 @@ class SurveySettingsController extends Controller
             'enabled_avatar_presets' => 'nullable|array',
             'enabled_avatar_presets.*' => ['string', Rule::in(SurveyAvatarPresets::keys())],
             'show_testimonial_date_on_homepage' => 'nullable|boolean',
+            'show_testimonial_course_topic_on_homepage' => 'nullable|boolean',
+            'show_testimonial_instructor_on_homepage' => 'nullable|boolean',
         ]);
 
         $enabledAvatars = array_values(array_unique(array_intersect(
@@ -67,6 +69,8 @@ class SurveySettingsController extends Controller
             'default_template_id' => $validated['default_template_id'] ?? null,
             'enabled_avatar_presets' => $enabledAvatars,
             'show_testimonial_date_on_homepage' => $request->boolean('show_testimonial_date_on_homepage'),
+            'show_testimonial_course_topic_on_homepage' => $request->boolean('show_testimonial_course_topic_on_homepage'),
+            'show_testimonial_instructor_on_homepage' => $request->boolean('show_testimonial_instructor_on_homepage'),
         ]);
         $settings->save();
 

@@ -8,6 +8,7 @@ Na [liście szkoleń](/courses) otwórz szkolenie, które ma nagranie. Na karcie
 
 - Kanon: [RECORDING_SHARE_LINKS.md](docs/RECORDING_SHARE_LINKS.md)
 - **Hotfix 2026-12-01:** na [edycji szkolenia](/courses) przy włączonej rejestracji zaświadczenia można poprosić o ankietę (przycisk albo automatyczne przejście). Po ankiecie na pnedu.pl zostaje prośba o rekomendację. Kanon: [CERTIFICATES.md](docs/CERTIFICATES.md)
+- **Hotfix 2026-12-01:** w [ustawieniach ankiet](/settings/ankiety) można włączyć przy opiniach na pnedu.pl **Temat szkolenia** i **Prowadzący**. Domyślnie wyłączone. Kanon: [SURVEYS.md](docs/SURVEYS.md)
 
 ## 1.7 — 2026-12-01
 

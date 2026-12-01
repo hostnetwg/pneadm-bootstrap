@@ -3,6 +3,10 @@
 Data utworzenia/aktualizacji: 2026-12-01
 Status: plan roboczy, do potwierdzenia przez właściciela
 
+## Ostatnio (2026-12-01) — Temat i prowadzący przy opiniach
+
+W **Ustawienia → Ankiety** są dwa checkboxy: **Temat szkolenia** i **Prowadzący**. Domyślnie wyłączone. Po zaznaczeniu na stronie głównej pnedu.pl, w „Opinie uczestników”, przy opinii widać tytuł szkolenia i osobę prowadzącą (przy kobiecie podpis „Prowadząca”). Opinia bez szkolenia nie dostaje pustej linii. To samo przy „Pokaż więcej”. Migracja: `2026_12_01_210000_add_testimonial_course_meta_flags_to_survey_settings`. Kanon: [SURVEYS.md](./SURVEYS.md). Deploy: [2026-12-testimonial-course-meta-deploy.md](./deploy/2026-12-testimonial-course-meta-deploy.md).
+
 ## Ostatnio (2026-12-01) — Ankieta po rejestracji zaświadczenia
 
 Na edycji szkolenia, po włączeniu **Rejestracja zaświadczenia**, jest prośba o ankietę. Brak ankiety na szkoleniu: napis „Brak ankiety dla tego szkolenia”. Jedna ankieta jest wybrana od razu, kilka — z listy. Tryb: przycisk na stronie podziękowania albo automatyczne przejście. Uczestnik widzi to tylko, gdy ankieta jest aktywna i w terminie. Po ankiecie na pnedu.pl zostaje dotychczasowa prośba o rekomendację (można pominąć). Ankieta Google tego kroku nie ma. Imię z formularza rejestracji wchodzi na ankietę i na rekomendację; e-mail tylko gdy ankieta nie jest anonimowa. Migracja: `2026_12_01_180000_add_certificate_registration_survey_prompt_to_courses`. Kanon: [CERTIFICATES.md](./CERTIFICATES.md).

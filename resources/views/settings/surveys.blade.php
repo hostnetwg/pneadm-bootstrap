@@ -109,7 +109,7 @@
                 <h5 class="mb-0">Wyświetlanie rekomendacji na pnedu.pl</h5>
             </div>
             <div class="card-body">
-                <div class="form-check mb-0">
+                <div class="form-check mb-3">
                     <input class="form-check-input" type="checkbox" name="show_testimonial_date_on_homepage" id="show_testimonial_date_on_homepage" value="1"
                         {{ old('show_testimonial_date_on_homepage', $settings->show_testimonial_date_on_homepage) ? 'checked' : '' }}>
                     <label class="form-check-label" for="show_testimonial_date_on_homepage">
@@ -118,6 +118,30 @@
                     <div class="form-text">
                         Data wystawienia (dzień.miesiąc.rok, czas warszawski) pod imieniem autora na kartach opinii.
                         Domyślnie wyłączone.
+                    </div>
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="show_testimonial_course_topic_on_homepage" id="show_testimonial_course_topic_on_homepage" value="1"
+                        {{ old('show_testimonial_course_topic_on_homepage', $settings->show_testimonial_course_topic_on_homepage) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="show_testimonial_course_topic_on_homepage">
+                        Temat szkolenia
+                    </label>
+                    <div class="form-text">
+                        Tytuł szkolenia, którego dotyczy opinia. Pokazywany na karcie w „Opinie uczestników”.
+                        Domyślnie wyłączone. Opinia bez przypisanego szkolenia nie dostaje tej linii.
+                    </div>
+                </div>
+
+                <div class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="show_testimonial_instructor_on_homepage" id="show_testimonial_instructor_on_homepage" value="1"
+                        {{ old('show_testimonial_instructor_on_homepage', $settings->show_testimonial_instructor_on_homepage) ? 'checked' : '' }}>
+                    <label class="form-check-label" for="show_testimonial_instructor_on_homepage">
+                        Prowadzący
+                    </label>
+                    <div class="form-text">
+                        Imię i nazwisko prowadzącego szkolenie (z tytułem, jeśli jest na karcie instruktora).
+                        Przy kobiecie podpis brzmi „Prowadząca”. Domyślnie wyłączone.
                     </div>
                 </div>
             </div>
