@@ -652,6 +652,48 @@ class ClosedTrainingCaseTest extends TestCase
         );
     }
 
+    public function test_case_list_defaults_to_next_action_with_empty_dates_first(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $warsaw = Carbon::now('Europe/Warsaw');
+        $this->makeCase([
+            'topic' => 'RUCH-PRZYSZLE',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action_at' => $warsaw->copy()->addDays(3)->utc(),
+        ]);
+        $this->makeCase([
+            'topic' => 'RUCH-DZISIAJ',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action_at' => $warsaw->copy()->endOfDay()->subMinute()->utc(),
+        ]);
+        $this->makeCase([
+            'topic' => 'RUCH-PO-TERMINIE',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action_at' => $warsaw->copy()->subDays(2)->utc(),
+        ]);
+        $this->makeCase([
+            'topic' => 'RUCH-BEZ-DATY',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'next_action_at' => null,
+        ]);
+
+        $html = $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
+            ->assertOk()
+            ->assertSee('title="Bez daty, potem po terminie, dzisiaj i kolejne dni"', false)
+            ->getContent();
+
+        $withoutDate = strpos($html, 'RUCH-BEZ-DATY');
+        $overdue = strpos($html, 'RUCH-PO-TERMINIE');
+        $today = strpos($html, 'RUCH-DZISIAJ');
+        $later = strpos($html, 'RUCH-PRZYSZLE');
+
+        $this->assertNotFalse($withoutDate);
+        $this->assertLessThan($overdue, $withoutDate);
+        $this->assertLessThan($today, $overdue);
+        $this->assertLessThan($later, $today);
+    }
+
     public function test_operator_can_find_a_case_by_email_reference_symbol(): void
     {
         $user = User::factory()->create(['is_active' => true]);

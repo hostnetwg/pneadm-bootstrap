@@ -6,6 +6,8 @@ Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1
 
 Na [liście spraw szkoleń zamkniętych](/closed-training-cases) jest kolumna **Dzisiaj**. Zielone **V** pojawia się, gdy dziś zapisano **Obsługę** na karcie sprawy. Historia sprawy dopisuje sama: utworzenie wariantu cenowego, formularz zamówienia ze szkoły, fakturę (numer i data), przypisany przelew, włączenie zaświadczeń oraz e-mail z zaświadczeniami i e-mail z nagraniem.
 
+- **Hotfix 2026-12-01:** lista domyślnie sortuje kolumnę **Ruch**: najpierw sprawy bez daty, potem po terminie, potem dzisiaj, potem kolejne dni. Kliknięcie nagłówka odwraca kolejność. Wcześniejszy wybór (np. Ostatni wpis) zostaje, dopóki nie klikniesz **Ruch**.
+
 - Kanon: [operations-os/CURRENT.md](docs/operations-os/CURRENT.md)
 
 ## 1.6 — 2026-11-25

@@ -79,9 +79,11 @@
                 $symbolDir = ($sort === 'id' && $dir === 'asc') ? 'desc' : 'asc';
                 $inquiryDir = ($sort === 'inquired_at' && $dir === 'desc') ? 'asc' : 'desc';
                 $activityDir = ($sort === 'last_activity' && $dir === 'desc') ? 'asc' : 'desc';
+                $ruchDir = ($sort === 'next_action' && $dir === 'asc') ? 'desc' : 'asc';
                 $symbolSortUrl = route('closed-training-cases.index', array_merge($sortBase, ['sort' => 'id', 'dir' => $symbolDir]));
                 $inquirySortUrl = route('closed-training-cases.index', array_merge($sortBase, ['sort' => 'inquired_at', 'dir' => $inquiryDir]));
                 $activitySortUrl = route('closed-training-cases.index', array_merge($sortBase, ['sort' => 'last_activity', 'dir' => $activityDir]));
+                $ruchSortUrl = route('closed-training-cases.index', array_merge($sortBase, ['sort' => 'next_action', 'dir' => $ruchDir]));
             @endphp
 
             <div class="card">
@@ -122,7 +124,16 @@
                                         @endif
                                     </a>
                                 </th>
-                                <th style="min-width: 14rem;" title="Czyj ruch + co trzeba zrobić">Ruch</th>
+                                <th style="min-width: 14rem;" title="Bez daty, potem po terminie, dzisiaj i kolejne dni">
+                                    <a href="{{ $ruchSortUrl }}" class="text-decoration-none text-dark">
+                                        Ruch
+                                        @if($sort === 'next_action')
+                                            <i class="bi bi-caret-{{ $dir === 'asc' ? 'up' : 'down' }}-fill" aria-hidden="true"></i>
+                                        @else
+                                            <i class="bi bi-caret-down text-muted" aria-hidden="true"></i>
+                                        @endif
+                                    </a>
+                                </th>
                                 <th class="text-center" style="width: 4.5rem;" title="Zielone V = dziś zapisano Obsługę na karcie sprawy">Dzisiaj</th>
                             </tr>
                         </thead>

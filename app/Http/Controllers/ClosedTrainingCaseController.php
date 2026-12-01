@@ -28,7 +28,7 @@ class ClosedTrainingCaseController extends Controller
     public const LIST_SORT_PREFERENCE_KEY = 'closed_training_cases_list';
 
     /** @var list<string> */
-    private const LIST_SORT_COLUMNS = ['id', 'last_activity', 'inquired_at'];
+    private const LIST_SORT_COLUMNS = ['id', 'last_activity', 'inquired_at', 'next_action'];
 
     public function __construct(
         private readonly ClosedTrainingCaseService $cases,
@@ -114,13 +114,12 @@ class ClosedTrainingCaseController extends Controller
                 'COALESCE(last_event_at, closed_training_cases.updated_at) '.$dir
             )->orderBy('closed_training_cases.id', $dir);
         } else {
-            $query->orderByRaw(
-                'CASE WHEN status IN ('.implode(',', array_fill(0, count(ClosedTrainingCase::terminalStatuses()), '?')).') THEN 1 ELSE 0 END',
-                ClosedTrainingCase::terminalStatuses()
-            )
-                ->orderByRaw('next_action_at IS NULL')
-                ->orderBy('next_action_at')
-                ->orderByDesc('id');
+            // Domyślnie i po kliknięciu Ruch: bez daty, potem po terminie, dzisiaj, kolejne dni.
+            $nullsFirst = $dir === 'desc' ? 'ASC' : 'DESC';
+            $dateDir = $dir === 'desc' ? 'desc' : 'asc';
+            $query->orderByRaw('closed_training_cases.next_action_at IS NULL '.$nullsFirst)
+                ->orderBy('closed_training_cases.next_action_at', $dateDir)
+                ->orderByDesc('closed_training_cases.id');
         }
 
         $cases = $query->paginate(25)->withQueryString();
@@ -1238,7 +1237,7 @@ class ClosedTrainingCaseController extends Controller
             return [$savedSort, $dir];
         }
 
-        return [null, 'desc'];
+        return ['next_action', 'asc'];
     }
 
     private function blankToNull(?string $value): ?string
