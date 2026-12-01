@@ -518,6 +518,14 @@ rsync_pull() { # etykieta ścieżka_zdalna katalog_lokalny [excludes...]
   die "rsync $label nie powiódł się"
 }
 
+# umask 077 obcina --chmod=F664 do 600. Serwer www czyta pliki grupy sail, więc 600 daje 404.
+fix_public_media_perms() { # katalog storage/app/public
+  local root="$1"
+  [[ -d "$root" ]] || return 0
+  find "$root" -type d ! -perm -010 -exec chmod 775 {} +
+  find "$root" -type f ! -perm -040 -exec chmod 664 {} +
+}
+
 do_files() {
   step "Pliki: storage/app z produkcji (tylko pobieranie)"
   # Certyfikaty (wygenerowane PDF-y) NIGDY nie są pobierane na deva (decyzja Waldemara
@@ -527,8 +535,10 @@ do_files() {
   (( DELETE_FILES )) && warn "--delete-files: lokalne pliki nieobecne na produkcji zostaną skasowane."
   say "-- pneadm"
   rsync_pull pneadm "domains/adm.pnedu.pl/pneadm/storage/app/" "$PNEADM_DIR/storage/app" "${ex[@]}"
+  (( DRY )) || fix_public_media_perms "$PNEADM_DIR/storage/app/public"
   say "-- pnedu"
   rsync_pull pnedu "domains/pnedu.pl/app/storage/app/" "$PNEDU_DIR/storage/app"
+  (( DRY )) || fix_public_media_perms "$PNEDU_DIR/storage/app/public"
   log "FILES done dry=$DRY delete=$DELETE_FILES"
 }
 

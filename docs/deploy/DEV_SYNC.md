@@ -128,6 +128,7 @@ Ten rozdział czytaj, zanim cokolwiek zrobisz z synchronizacją, produkcją albo
 - Nazwy migracji bywają bez segmentu z godziną (np. `2024_08_22_create_webhook_logs_table`). Raport migracji uwzględnia oba formaty.
 - Po `cmd | sed || true` zmienna `PIPESTATUS` odnosi się do `true`, nie do `cmd`. W `rsync_pull` kod wyjścia czytamy po wyłączeniu `set -e`.
 - `rsync` z `--info=…` jest odrzucany przez skrypt serwerowy (nie ma go na białej liście). Używamy `--stats`.
+- Skrypt ma `umask 077`. Samo `--chmod=F664` przy pobieraniu i tak zapisuje nowe pliki jako `600`, a strona pokazuje wtedy pustą ikonkę zamiast grafiki. Po `rsync` publiczne pliki w `storage/app/public` dostają `664`.
 - Skrypt używa jednego połączenia SSH (ControlMaster). `ssh -O exit` wywołuje się na końcu.
 
 ## Aktualizacja skryptu serwerowego (`~/bin/pne-devsync-readonly.sh`)
