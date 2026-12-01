@@ -1374,6 +1374,8 @@ class CoursesController extends Controller
             : null;
         unset($validated['registration_closed']);
         $validated['certificate_download_status'] = $request->input('certificate_download_status', 'in_preparation');
+        $certificateSharingJustEnabled = $validated['certificate_download_status'] === 'download_enabled'
+            && ($course->certificate_download_status !== 'download_enabled');
 
         // Rejestracja zaświadczenia: checkbox + daty; token generowany przy pierwszym włączeniu
         $validated['certificate_registration_open'] = $request->has('certificate_registration_open');
@@ -1430,6 +1432,14 @@ class CoursesController extends Controller
 
         // ✅ Aktualizacja kursu
         $course->update($validated);
+
+        if ($certificateSharingJustEnabled) {
+            app(\App\Services\ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+                $course->fresh(),
+                $request->user(),
+                'Włączono udostępnienie zaświadczeń.'
+            );
+        }
 
         // ✅ Aktualizacja lokalizacji kursu offline
         if ($request->type === 'offline') {

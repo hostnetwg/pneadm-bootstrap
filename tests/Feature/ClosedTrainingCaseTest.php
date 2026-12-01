@@ -9,10 +9,12 @@ use App\Models\ClosedTrainingCase;
 use App\Models\ClosedTrainingCaseEvent;
 use App\Models\Course;
 use App\Models\CoursePriceVariant;
+use App\Models\FormOrder;
 use App\Models\Instructor;
 use App\Models\Participant;
 use App\Models\TrainingOffer;
 use App\Models\User;
+use App\Services\ClosedTrainingCaseService;
 use App\Services\ClosedTrainingSubmissionBackfill;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -2569,6 +2571,153 @@ class ClosedTrainingCaseTest extends TestCase
         $this->assertTrue($overdue->nextActionIsOverdue());
         $this->assertFalse($dueToday->nextActionIsOverdue());
         $this->assertFalse($closed->nextActionIsOverdue());
+    }
+
+    public function test_handling_save_sets_today_marker_on_case_list(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase(['topic' => 'Sprawa z Obsługą dziś']);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
+            ->assertOk()
+            ->assertSee('Dzisiaj', false)
+            ->assertSee('title="Brak zapisu Obsługi dzisiaj"', false);
+
+        $this->actingAs($user)
+            ->put(route('closed-training-cases.update', $case), [
+                'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+                'assignee_user_id' => $user->id,
+                'waiting_on' => ClosedTrainingCase::WAITING_ON_PNE,
+                'handling_note' => 'Kontakt telefoniczny dziś.',
+                'note_channel' => ClosedTrainingCaseEvent::NOTE_CHANNEL_PHONE,
+                'note_party' => ClosedTrainingCaseEvent::NOTE_PARTY_CLIENT,
+                'next_action' => 'Oddzwonić',
+                'next_action_at' => now()->addDay()->format('Y-m-d H:i'),
+            ])
+            ->assertRedirect(route('closed-training-cases.show', $case));
+
+        $case->refresh();
+        $this->assertNotNull($case->last_handling_at);
+        $this->assertTrue($case->hasHandlingActivityToday());
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.index', ['status' => 'all', 'urgent' => '0']))
+            ->assertOk()
+            ->assertSee('title="Dziś zapisano Obsługę"', false)
+            ->assertSee('>V</span>', false);
+    }
+
+    public function test_price_variant_creation_appends_case_history_when_course_is_linked(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase(['topic' => 'Sprawa z wariantem']);
+        $course = $this->makeCourse(['closed_training_case_id' => $case->id]);
+
+        $this->actingAs($user)
+            ->post(route('courses.price-variants.store', $course->id), [
+                'name' => 'Ryczałt RP',
+                'price' => 2500,
+                'is_active' => 1,
+                'flat_order_price' => 1,
+                'is_promotion' => 0,
+                'promotion_type' => 'disabled',
+                'access_type' => '1',
+                'availability_after_course_end' => 'always',
+                'post_end_access_rule' => 'inherit',
+            ])
+            ->assertRedirect(route('courses.show', $course->id));
+
+        $event = $case->events()
+            ->where('event_type', ClosedTrainingCaseEvent::TYPE_UPDATED)
+            ->where('body', 'like', '%Utworzono wariant cenowy%')
+            ->first();
+
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('Ryczałt RP', (string) $event->body);
+        $this->assertStringContainsString('2'.chr(32).'500,00 zł', (string) $event->body);
+    }
+
+    public function test_first_invoice_on_linked_order_appends_case_history(): void
+    {
+        $case = $this->makeCase(['topic' => 'Sprawa z FV']);
+        $course = $this->makeCourse(['closed_training_case_id' => $case->id]);
+
+        $order = FormOrder::query()->create([
+            'ident' => '261201-CASEFV',
+            'product_id' => $course->id,
+            'product_name' => $course->title,
+            'orderer_email' => 'szkola@example.test',
+            'invoice_number' => null,
+        ]);
+
+        $order->invoice_number = '12/12/2026';
+        $order->invoice_issue_date = '2026-12-01';
+        $order->save();
+
+        $event = $case->events()
+            ->where('event_type', ClosedTrainingCaseEvent::TYPE_UPDATED)
+            ->where('body', 'like', '%Wystawiono fakturę 12/12/2026%')
+            ->first();
+
+        $this->assertNotNull($event);
+        $this->assertStringContainsString('zamówienie #'.$order->id, (string) $event->body);
+        $this->assertStringContainsString('01.12.2026', (string) $event->body);
+    }
+
+    public function test_enabling_certificate_download_appends_case_history(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase(['topic' => 'Sprawa z zaświadczeniami']);
+        $course = $this->makeCourse([
+            'closed_training_case_id' => $case->id,
+            'certificate_download_status' => 'in_preparation',
+        ]);
+
+        $event = app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+            $course,
+            $user,
+            'Włączono udostępnienie zaświadczeń.'
+        );
+
+        $this->assertNotNull($event);
+        $this->assertTrue(
+            $case->events()->where('body', 'Włączono udostępnienie zaświadczeń.')->exists()
+        );
+
+        $other = $this->makeCourse(['certificate_download_status' => 'in_preparation']);
+        $before = ClosedTrainingCaseEvent::query()->count();
+        $this->assertNull(app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+            $other,
+            $user,
+            'Włączono udostępnienie zaświadczeń.'
+        ));
+        $this->assertSame($before, ClosedTrainingCaseEvent::query()->count());
+    }
+
+    public function test_participant_email_helpers_append_case_history(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase(['topic' => 'Sprawa z mailami uczestników']);
+        $course = $this->makeCourse(['closed_training_case_id' => $case->id]);
+
+        app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+            $course,
+            $user,
+            'Wysłano e-mail z zaświadczeniami (3 odbiorców).'
+        );
+        app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+            $course,
+            $user,
+            'Wysłano e-mail z nagraniem (1 odbiorców).'
+        );
+
+        $this->assertTrue(
+            $case->events()->where('body', 'Wysłano e-mail z zaświadczeniami (3 odbiorców).')->exists()
+        );
+        $this->assertTrue(
+            $case->events()->where('body', 'Wysłano e-mail z nagraniem (1 odbiorców).')->exists()
+        );
     }
 
     private function makeCase(array $overrides = []): ClosedTrainingCase

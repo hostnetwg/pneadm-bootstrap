@@ -2,6 +2,12 @@
 
 Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1.1) tylko po potwierdzeniu Waldemara. Hotfixy dopisujemy do bieżącej wersji.
 
+## 1.7 — 2026-12-01
+
+Na [liście spraw szkoleń zamkniętych](/closed-training-cases) jest kolumna **Dzisiaj**. Zielone **V** pojawia się, gdy dziś zapisano **Obsługę** na karcie sprawy. Historia sprawy dopisuje sama: utworzenie wariantu cenowego, formularz zamówienia ze szkoły, fakturę (numer i data), przypisany przelew, włączenie zaświadczeń oraz e-mail z zaświadczeniami i e-mail z nagraniem.
+
+- Kanon: [operations-os/CURRENT.md](docs/operations-os/CURRENT.md)
+
 ## 1.6 — 2026-11-25
 
 Panel trenera na pnedu.pl. Na [karcie instruktora](/instructors) włączasz dostęp i osobno SMS. Na [sprawie szkolenia zamkniętego](/closed-training-cases) sprawa wchodzi do panelu dopiero po „Pokaż w panelu trenera”. Trener widzi zapytanie i kontakt, wpisuje termin, a opiekun dostaje dzwonek i e-mail.

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CoursePriceVariant;
 use App\Models\FormOrder;
+use App\Services\ClosedTrainingCaseService;
 use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class CoursePriceVariantController extends Controller
@@ -59,6 +61,13 @@ class CoursePriceVariantController extends Controller
             $variant->save();
 
             DB::commit();
+
+            $price = number_format((float) $variant->price, 2, ',', ' ');
+            app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+                $course,
+                Auth::user(),
+                'Utworzono wariant cenowy „'.$variant->name.'” (cena '.$price.' zł).'
+            );
 
             return redirect()->route('courses.show', $course->id)
                 ->with('success', 'Wariant cenowy został pomyślnie utworzony.');

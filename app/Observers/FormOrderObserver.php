@@ -4,6 +4,8 @@ namespace App\Observers;
 
 use App\Models\FormOrder;
 use App\Services\Analytics\InvoiceAnalyticsTracker;
+use App\Services\ClosedTrainingCaseService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -13,6 +15,10 @@ use Throwable;
  *
  * Analityka (Etap 2C-1): emituje event invoice_created przy PIERWSZYM ustawieniu
  * poprawnego invoice_number (przejście empty -> present). Patrz ADR-005.
+ *
+ * Sprawy szkoleń zamkniętych: przy pierwszym numerze FV dopisuje wpis w historii sprawy.
+ * Zamówienie ze szkoły (pnedu) zapisuje historię po stronie pnedu — ten observer nie
+ * duplikuje wpisu o formularzu zamówienia.
  */
 class FormOrderObserver
 {
@@ -55,6 +61,25 @@ class FormOrderObserver
             app(InvoiceAnalyticsTracker::class)->trackInvoiceCreated($formOrder, $pathType);
         } catch (Throwable) {
             // Fail-silent: analytics must never break saving invoice_number.
+        }
+
+        $this->recordClosedTrainingCaseInvoiceEvent($formOrder, (string) $new);
+    }
+
+    private function recordClosedTrainingCaseInvoiceEvent(FormOrder $formOrder, string $invoiceNumber): void
+    {
+        try {
+            $issueDate = $formOrder->invoice_issue_date
+                ? $formOrder->invoice_issue_date->timezone('Europe/Warsaw')->format('d.m.Y')
+                : now('Europe/Warsaw')->format('d.m.Y');
+
+            app(ClosedTrainingCaseService::class)->recordLinkedFormOrderEvent(
+                $formOrder,
+                Auth::user(),
+                'Wystawiono fakturę '.$invoiceNumber.' z dnia '.$issueDate.' (zamówienie #'.$formOrder->id.').'
+            );
+        } catch (Throwable) {
+            // Fail-silent: historia sprawy nie może blokować zapisu FV.
         }
     }
 

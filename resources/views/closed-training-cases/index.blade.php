@@ -123,6 +123,7 @@
                                     </a>
                                 </th>
                                 <th style="min-width: 14rem;" title="Czyj ruch + co trzeba zrobić">Ruch</th>
+                                <th class="text-center" style="width: 4.5rem;" title="Zielone V = dziś zapisano Obsługę na karcie sprawy">Dzisiaj</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -262,10 +263,17 @@
                                             <div class="text-muted">{{ $case->formatLocal($case->next_action_at) }}</div>
                                         @endif
                                     </td>
+                                    <td class="text-center align-middle" title="{{ $case->hasHandlingActivityToday() ? 'Dziś zapisano Obsługę' : 'Brak zapisu Obsługi dzisiaj' }}">
+                                        @if($case->hasHandlingActivityToday())
+                                            <span class="fw-bold text-success" aria-label="Obsłużono dzisiaj">V</span>
+                                        @else
+                                            <span class="text-muted">—</span>
+                                        @endif
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-muted p-4">Brak spraw dla tego filtra.</td>
+                                    <td colspan="8" class="text-muted p-4">Brak spraw dla tego filtra.</td>
                                 </tr>
                             @endforelse
                         </tbody>

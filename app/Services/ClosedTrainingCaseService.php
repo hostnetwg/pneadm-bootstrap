@@ -5,12 +5,15 @@ namespace App\Services;
 use App\Models\ClosedTrainingCase;
 use App\Models\ClosedTrainingCaseEvent;
 use App\Models\Course;
+use App\Models\FormOrder;
 use App\Models\Instructor;
 use App\Models\User;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class ClosedTrainingCaseService
 {
@@ -156,8 +159,9 @@ class ClosedTrainingCaseService
 
     /**
      * @param  array{status: string, closed_outcome?: ?string, assignee_user_id: ?int, waiting_on?: ?string, next_action: ?string, next_action_at: ?string}  $attributes
+     * @return bool True gdy powstał wpis w historii.
      */
-    public function updateHandling(ClosedTrainingCase $case, array $attributes, User $user): void
+    public function updateHandling(ClosedTrainingCase $case, array $attributes, User $user): bool
     {
         $before = [
             'status' => $case->status,
@@ -195,7 +199,7 @@ class ClosedTrainingCaseService
         ];
 
         if ($before === $after) {
-            return;
+            return false;
         }
 
         $case->save();
@@ -208,6 +212,80 @@ class ClosedTrainingCaseService
             'body' => $this->changeSummary($before, $case),
             'happened_at' => now(),
         ]);
+
+        return true;
+    }
+
+    /**
+     * Oznacza, że dziś zapisano formularz Obsługa (kolumna „Dzisiaj” na liście spraw).
+     */
+    public function touchHandlingActivity(ClosedTrainingCase $case): void
+    {
+        $case->forceFill(['last_handling_at' => now()])->save();
+    }
+
+    /**
+     * Automatyczny wpis historii dla szkolenia powiązanego ze sprawą.
+     * Fail-silent: nie psuje ścieżki biznesowej (FV, przelew, e-mail).
+     */
+    public function recordLinkedCourseEvent(Course $course, ?User $user, string $body): ?ClosedTrainingCaseEvent
+    {
+        $caseId = $course->closed_training_case_id;
+        if ($caseId === null || (int) $caseId <= 0) {
+            return null;
+        }
+
+        try {
+            $case = $course->relationLoaded('closedTrainingCase')
+                ? $course->closedTrainingCase
+                : ClosedTrainingCase::query()->find($caseId);
+
+            if (! $case) {
+                return null;
+            }
+
+            return $case->events()->create([
+                'user_id' => $user?->id,
+                'event_type' => ClosedTrainingCaseEvent::TYPE_UPDATED,
+                'body' => $body,
+                'happened_at' => now(),
+            ]);
+        } catch (Throwable $e) {
+            Log::warning('ClosedTrainingCaseService: nie udało się zapisać wpisu historii sprawy', [
+                'course_id' => $course->id,
+                'closed_training_case_id' => $caseId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Automatyczny wpis historii na podstawie zamówienia powiązanego ze szkoleniem sprawy.
+     */
+    public function recordLinkedFormOrderEvent(FormOrder $order, ?User $user, string $body): ?ClosedTrainingCaseEvent
+    {
+        try {
+            $courseId = $order->resolveDuplicateGroupingCourseKey();
+            if ($courseId <= 0) {
+                return null;
+            }
+
+            $course = Course::query()->find($courseId);
+            if (! $course) {
+                return null;
+            }
+
+            return $this->recordLinkedCourseEvent($course, $user, $body);
+        } catch (Throwable $e) {
+            Log::warning('ClosedTrainingCaseService: nie udało się zapisać wpisu historii ze zamówienia', [
+                'form_order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
     }
 
     /**

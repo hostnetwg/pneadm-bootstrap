@@ -16,6 +16,7 @@ use App\Models\Participant;
 use App\Models\ParticipantDownloadToken;
 use App\Models\ParticipantEmail;
 use App\Models\PneduUser;
+use App\Services\ClosedTrainingCaseService;
 use App\Services\Mail\SystemMailDiagnostics;
 use App\Services\ParticipantAccessExpiryReminderService;
 use App\Services\ParticipantAccessExpiryService;
@@ -937,6 +938,8 @@ class ParticipantController extends Controller
             return redirect()->route('participants.index', $course)->with('error', 'Nie udało się wysłać e-maila: '.$e->getMessage());
         }
 
+        $this->recordClosedTrainingCaseParticipantEmail($course, CertificateEmailLog::TYPE_LIST_LINK, 1);
+
         return redirect()->route('participants.index', $course)->with('success', 'E-mail z linkiem do zaświadczeń został wysłany na adres '.$email);
     }
 
@@ -975,6 +978,8 @@ class ParticipantController extends Controller
         } catch (\Throwable $e) {
             return redirect()->route('participants.index', $course)->with('error', 'Nie udało się wysłać e-maila: '.$e->getMessage());
         }
+
+        $this->recordClosedTrainingCaseParticipantEmail($course, CertificateEmailLog::TYPE_SINGLE_CERTIFICATE, 1);
 
         return redirect()->route('participants.index', $course)->with('success', 'E-mail z linkiem do tego zaświadczenia został wysłany na adres '.$email);
     }
@@ -1030,6 +1035,8 @@ class ParticipantController extends Controller
         } catch (\Throwable $e) {
             return redirect()->route('participants.index', $course)->with('error', 'Nie udało się wysłać e-maila: '.$e->getMessage());
         }
+
+        $this->recordClosedTrainingCaseParticipantEmail($course, CertificateEmailLog::TYPE_COURSE_ACCESS, 1);
 
         return redirect()->route('participants.index', $course)->with('success', 'E-mail o dostępie do szkolenia został wysłany na adres '.$email);
     }
@@ -1566,9 +1573,25 @@ class ParticipantController extends Controller
 
         CertificateEmailLog::whereIn('id', $logIds)->update(['batch_id' => $batch->id]);
 
+        $this->recordClosedTrainingCaseParticipantEmail($course, $type, $participants->count());
+
         return redirect()->route('participants.index', $course)->with(
             'success',
             "Zlecono wysyłkę {$participants->count()} e-maili ({$type}). Wysyłka odbywa się w tle."
+        );
+    }
+
+    private function recordClosedTrainingCaseParticipantEmail(Course $course, string $type, int $recipientCount): void
+    {
+        $body = match ($type) {
+            CertificateEmailLog::TYPE_COURSE_ACCESS => 'Wysłano e-mail z nagraniem ('.$recipientCount.' odbiorców).',
+            default => 'Wysłano e-mail z zaświadczeniami ('.$recipientCount.' odbiorców).',
+        };
+
+        app(ClosedTrainingCaseService::class)->recordLinkedCourseEvent(
+            $course,
+            Auth::user(),
+            $body
         );
     }
 

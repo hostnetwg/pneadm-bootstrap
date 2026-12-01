@@ -116,6 +116,7 @@ class ClosedTrainingCase extends Model
         'next_action_at',
         'waiting_on',
         'closed_at',
+        'last_handling_at',
         'school_certificate_token',
         'school_certificate_token_expires_at',
     ];
@@ -125,6 +126,7 @@ class ClosedTrainingCase extends Model
         'inquired_at' => 'datetime',
         'next_action_at' => 'datetime',
         'closed_at' => 'datetime',
+        'last_handling_at' => 'datetime',
         'client_price' => 'decimal:2',
         'client_price_confirmed_at' => 'datetime',
         'instructor_fee' => 'decimal:2',
@@ -864,5 +866,19 @@ class ClosedTrainingCase extends Model
     public function formatLocal(?Carbon $moment, string $format = 'd.m.Y H:i'): ?string
     {
         return $moment?->timezone('Europe/Warsaw')->format($format);
+    }
+
+    /**
+     * Czy dziś (Europe/Warsaw) zapisano formularz Obsługa na karcie sprawy.
+     */
+    public function hasHandlingActivityToday(): bool
+    {
+        if ($this->last_handling_at === null) {
+            return false;
+        }
+
+        return $this->last_handling_at
+            ->timezone('Europe/Warsaw')
+            ->isSameDay(now('Europe/Warsaw'));
     }
 }

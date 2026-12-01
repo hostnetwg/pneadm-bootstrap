@@ -497,9 +497,10 @@ class ClosedTrainingCaseController extends Controller
             $handling['waiting_on'] = $data['waiting_on'];
         }
 
-        $this->cases->updateHandling($closedTrainingCase, $handling, $request->user());
+        $handlingWrote = $this->cases->updateHandling($closedTrainingCase, $handling, $request->user());
 
         $handlingNote = trim((string) ($data['handling_note'] ?? ''));
+        $noteWrote = false;
         if ($handlingNote !== '') {
             $this->cases->addNote($closedTrainingCase, $request->user(), [
                 'body' => $handlingNote,
@@ -507,6 +508,11 @@ class ClosedTrainingCaseController extends Controller
                 'note_channel_other' => $data['note_channel_other'] ?? null,
                 'note_party' => $data['note_party'] ?? null,
             ]);
+            $noteWrote = true;
+        }
+
+        if ($handlingWrote || $noteWrote) {
+            $this->cases->touchHandlingActivity($closedTrainingCase);
         }
 
         return redirect()

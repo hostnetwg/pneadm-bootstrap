@@ -9,13 +9,16 @@ use App\Models\DebtCase;
 use App\Models\DebtCaseAction;
 use App\Models\FormOrder;
 use App\Models\User;
+use App\Services\ClosedTrainingCaseService;
 use App\Services\DebtCustomerProfileService;
 use App\Services\IfirmaInvoicePaymentStatusService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
+use Throwable;
 
 class BankStatementImportService
 {
@@ -508,8 +511,51 @@ class BankStatementImportService
                     ->update(['status' => BankTransactionMatch::STATUS_REJECTED]);
             }
 
-            return $match->fresh(['transaction', 'debtCase', 'formOrder']);
+            $accepted = $match->fresh(['transaction', 'debtCase', 'formOrder']);
+            $this->recordClosedTrainingCaseBankLink($accepted, $userId);
+
+            return $accepted;
         });
+    }
+
+    /**
+     * Gdy przelew dotyczy zamówienia szkolenia powiązanego ze sprawą — wpis w historii sprawy.
+     */
+    private function recordClosedTrainingCaseBankLink(BankTransactionMatch $match, ?int $userId): void
+    {
+        try {
+            $order = $match->formOrder;
+            if (! $order) {
+                $orderId = (int) ($match->form_order_id ?: 0);
+                if ($orderId <= 0) {
+                    return;
+                }
+                $order = FormOrder::query()->find($orderId);
+            }
+            if (! $order) {
+                return;
+            }
+
+            $transaction = $match->transaction;
+            $date = $transaction?->operation_date?->timezone('Europe/Warsaw')->format('d.m.Y') ?? '—';
+            $amount = number_format((float) ($match->allocated_amount ?? $transaction?->amount ?? 0), 2, ',', ' ');
+            $currency = $transaction?->currency ?: 'PLN';
+            $invoice = trim((string) ($order->invoice_number ?? ''));
+            $invoicePart = $invoice !== '' && $invoice !== '0' ? ' (FV '.$invoice.')' : '';
+
+            $user = $userId ? User::query()->find($userId) : Auth::user();
+
+            app(ClosedTrainingCaseService::class)->recordLinkedFormOrderEvent(
+                $order,
+                $user instanceof User ? $user : null,
+                'Przypisano przelew z dnia '.$date.' / '.$amount.' '.$currency.$invoicePart.'.'
+            );
+        } catch (Throwable $e) {
+            Log::warning('BankStatementImportService: nie udało się zapisać wpisu historii sprawy po przelewie', [
+                'match_id' => $match->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**
