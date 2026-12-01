@@ -33,7 +33,7 @@ Przy linku:
 
 ## Co widzi nauczyciel
 
-Strona bez menu konta, z `noindex`. Nie ma jej w sitemapie.
+Strona ma górne menu pnedu.pl (w tym **Zaloguj się** i **Rejestracja**) oraz `noindex`. Nie ma jej w sitemapie. Nad filmem jest linia „Dostęp do nagrania: nazwa szkoły (link wygasa: data)”. Pod filmem **Zamknij** wraca na stronę główną.
 
 - Bez hasła: od razu odtwarzacz.
 - Z hasłem: najpierw pole hasła. Adres filmu nie jest w HTML, dopóki hasło nie jest poprawne. Poprawne hasło zostaje w sesji tej przeglądarki.
