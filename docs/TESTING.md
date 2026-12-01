@@ -215,6 +215,11 @@ Szczegóły provision PNEDU: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNED
 - `sail artisan test --filter=MailHtmlFormatterTest`
 - Ręcznie: na mailingu głównym widać Klasyczny PNE, Osobisty i Minimalny oraz cofnij i ponów. Kod HTML pokazuje gotowy mail. Nie klikać generowania przy włączonym AI bez potrzeby. Mailing przypominający nie ma wyboru szablonu.
 
+## Weryfikacja PNE Growth OS — oferta płatna tylko przed startem (2026-12-01)
+
+- `sail artisan test --filter=PaidCourseOfferBuilderTest`
+- Snapshot oferty (`Dołącz ofertę płatnych szkoleń pnedu.pl`) bierze max 5 kursów z `start_date > now` (bez już trwających). Ręcznie: po zmianie kliknąć **Odśwież ofertę** na main-mail / reminder-mail — stare snapshoty same się nie przefiltrują.
+
 ## Weryfikacja PNE Growth OS — edytor treści maila (DEC-048, 2026-10-04)
 
 - `sail artisan test --filter=test_mail_page_offers_length_switch`

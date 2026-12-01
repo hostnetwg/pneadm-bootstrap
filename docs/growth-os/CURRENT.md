@@ -131,7 +131,7 @@ Ręczna weryfikacja asystenta kierunku w otwartym projekcie (DEC-039): „Popraw
 
 - Dodatkowa instrukcja dla AI na materiałach: limit 4000 znaków (było 1000) i wyższe pole. Opis obrazu na grafice głównej: 4000 znaków (było 2000). Bez migracji.
 
-- Mailing główny i przypominający (DEC-050): jeden kanoniczny layout **Sendy PNE**. classic/personal/minimal = legacy (runtime mapowanie). Na karcie projektu: link do zapisów i YouTube. Main-mail: checkbox zaświadczenia i oferty płatnej ze snapshotem (max 5 kursów, ceny/Omnibus z ADM). Brak linku zapisów blokuje „Kopiuj HTML”. Reminder: ten sam layout, AI bez przebudowy. Migracja `growth_campaigns.registration_url` / `youtube_live_url`.
+- Mailing główny i przypominający (DEC-050): jeden kanoniczny layout **Sendy PNE**. classic/personal/minimal = legacy (runtime mapowanie). Na karcie projektu: link do zapisów i YouTube. Main-mail: checkbox zaświadczenia i oferty płatnej ze snapshotem (max 5 kursów z `start_date > now`, ceny/Omnibus z ADM). Brak linku zapisów blokuje „Kopiuj HTML”. Reminder: ten sam layout, AI bez przebudowy. Migracja `growth_campaigns.registration_url` / `youtube_live_url`.
 
 - Mailing główny (DEC-049, superseded): treść w Tiptap; dawne szablony Klasyczny/Osobisty/Minimalny.
 

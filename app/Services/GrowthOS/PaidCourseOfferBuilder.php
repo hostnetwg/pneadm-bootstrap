@@ -55,7 +55,7 @@ final class PaidCourseOfferBuilder
             ->where('is_paid', true)
             ->where('show_on_pnedu', true)
             ->where('is_active', true)
-            ->where('end_date', '>=', $at)
+            ->where('start_date', '>', $at)
             ->orderBy('start_date')
             ->get();
     }

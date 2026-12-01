@@ -40,6 +40,11 @@ class PaidCourseOfferBuilderTest extends TestCase
         $past->end_date = now()->subDay();
         $past->save();
 
+        $inProgress = $this->course('F2 — w trakcie', now()->subDay(), true, true, true, $instructor->id);
+        $inProgress->end_date = now()->addDay();
+        $inProgress->save();
+        $this->variant($inProgress, 250, null);
+
         $noPrice = $this->course('G — bez ceny', now()->addDays(4), true, true, true, $instructor->id);
 
         for ($i = 1; $i <= 6; $i++) {
@@ -71,6 +76,7 @@ class PaidCourseOfferBuilderTest extends TestCase
         $this->assertNotContains('D — darmowy', $titles);
         $this->assertNotContains('E — nieaktywny', $titles);
         $this->assertNotContains('F — przeszły', $titles);
+        $this->assertNotContains('F2 — w trakcie', $titles);
         $this->assertNotContains('G — bez ceny', $titles);
         $this->assertNotContains('H6', $titles);
     }
