@@ -2,6 +2,12 @@
 
 Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1.1) tylko po potwierdzeniu Waldemara. Hotfixy dopisujemy do bieżącej wersji.
 
+## 1.8 — 2026-12-01
+
+Na [liście szkoleń](/courses) otwórz szkolenie, które ma nagranie. Na karcie jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres. Nauczyciel otwiera nagranie na pnedu.pl bez konta i bez logowania. Link ma datę ważności, opcjonalne hasło i licznik odtworzeń.
+
+- Kanon: [RECORDING_SHARE_LINKS.md](docs/RECORDING_SHARE_LINKS.md)
+
 ## 1.7 — 2026-12-01
 
 Na [liście spraw szkoleń zamkniętych](/closed-training-cases) jest kolumna **Dzisiaj**. Zielone **V** pojawia się, gdy dziś zapisano **Obsługę** na karcie sprawy. Historia sprawy dopisuje sama: utworzenie wariantu cenowego, formularz zamówienia ze szkoły, fakturę (numer i data), przypisany przelew, włączenie zaświadczeń oraz e-mail z zaświadczeniami i e-mail z nagraniem.

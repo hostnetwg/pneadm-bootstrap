@@ -572,6 +572,13 @@ Route::middleware(['auth', 'check.user.status'])->group(function () {
     Route::get('/courses/{id}/edit', [CoursesController::class, 'edit'])->whereNumber('id')->name('courses.edit');
     Route::put('/courses/{id}', [CoursesController::class, 'update'])->whereNumber('id')->name('courses.update');
 
+    Route::post('/courses/{course}/recording-share-links', [\App\Http\Controllers\CourseRecordingShareLinkController::class, 'store'])
+        ->name('courses.recording-share-links.store');
+    Route::put('/courses/{course}/recording-share-links/{link}', [\App\Http\Controllers\CourseRecordingShareLinkController::class, 'update'])
+        ->name('courses.recording-share-links.update');
+    Route::post('/courses/{course}/recording-share-links/{link}/revoke', [\App\Http\Controllers\CourseRecordingShareLinkController::class, 'revoke'])
+        ->name('courses.recording-share-links.revoke');
+
     // Nagrania wideo dla kursów
     Route::prefix('courses/{course}/videos')->name('courses.videos.')->group(function () {
         Route::get('/', [\App\Http\Controllers\CourseVideoController::class, 'index'])->name('index');

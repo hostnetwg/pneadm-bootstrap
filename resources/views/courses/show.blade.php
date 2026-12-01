@@ -491,6 +491,8 @@
                             @endif
                         </div>
                     </div>
+
+                    @include('courses.partials.recording-share-links')
                 </div>
 
                 <div class="col-md-4">

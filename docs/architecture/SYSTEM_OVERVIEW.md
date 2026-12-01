@@ -179,7 +179,7 @@ Planowany, jeszcze niezaimplementowany system spraw operacyjnych (zapytanie o sz
 
 | Moduł | Główne tabele | Główna aplikacja |
 |---|---|---|
-| szkolenia | `courses`, `course_price_variants` (w tym stała cena zamówienia `flat_order_price`), `course_online_details`, `course_instructor_notes` (jedna notatka o prowadzącym na szkolenie, tylko Super Administrator, osobno od `courses.notatki`) | `adm.pnedu.pl`, widoczne w `pnedu.pl` |
+| szkolenia | `courses`, `course_price_variants` (w tym stała cena zamówienia `flat_order_price`), `course_online_details`, `course_instructor_notes` (jedna notatka o prowadzącym na szkolenie, tylko Super Administrator, osobno od `courses.notatki`), `course_recording_share_links` (link szkoły do nagrania bez konta: [RECORDING_SHARE_LINKS.md](../RECORDING_SHARE_LINKS.md)) | `adm.pnedu.pl`, widoczne w `pnedu.pl` |
 | trenerzy | `instructors` | `adm.pnedu.pl` |
 | zamówienia | `form_orders`, `form_order_participants` | oba |
 | płatności | `online_payment_orders`, `payment_webhook_logs` | oba |

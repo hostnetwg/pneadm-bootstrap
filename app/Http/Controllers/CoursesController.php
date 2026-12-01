@@ -28,6 +28,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -793,13 +794,18 @@ class CoursesController extends Controller
      */
     public function show($id)
     {
-        $course = Course::with(['instructor', 'location', 'onlineDetails', 'closedTrainingCase.trainingOffer', 'participants', 'surveys', 'priceVariants', 'videos' => function ($query) {
+        $courseRelations = ['instructor', 'location', 'onlineDetails', 'closedTrainingCase.trainingOffer', 'participants', 'surveys', 'priceVariants', 'videos' => function ($query) {
             $query->orderBy('order');
         }, 'fileLinks' => function ($query) {
             $query->orderBy('order');
         }, 'surveyLinks' => function ($query) {
             $query->orderBy('order');
-        }])->findOrFail($id);
+        }];
+        if (Schema::hasTable('course_recording_share_links')) {
+            $courseRelations[] = 'recordingShareLinks';
+        }
+
+        $course = Course::with($courseRelations)->findOrFail($id);
 
         // Pobierz również usunięte warianty cenowe (dla przywracania)
         $deletedVariants = \App\Models\CoursePriceVariant::withTrashed()

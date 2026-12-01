@@ -1,7 +1,11 @@
 # Następne Kroki
 
-Data utworzenia/aktualizacji: 2026-11-27
+Data utworzenia/aktualizacji: 2026-12-01
 Status: plan roboczy, do potwierdzenia przez właściciela
+
+## Ostatnio (2026-12-01) — Link do nagrania dla szkoły
+
+Na karcie szkolenia, gdy jest nagranie, jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres na pnedu.pl (`/nagranie/{token}`). Nauczyciel ogląda film bez konta i bez logowania. Link ma datę ważności (do końca wybranego dnia), opcjonalne hasło i licznik odtworzeń. Kliknięcie play zwiększa licznik. Wyłączenie zamyka adres od razu. To nie zakłada konta i nie dopisuje uczestnika — od tego zostaje **Dopisanie do nagrania**. Migracja: `2026_12_01_160000_create_course_recording_share_links_table`. Kanon: [RECORDING_SHARE_LINKS.md](./RECORDING_SHARE_LINKS.md). Deploy: [2026-12-recording-share-links-deploy.md](./deploy/2026-12-recording-share-links-deploy.md).
 
 ## Ostatnio (2026-11-27) — Notatka o instruktorze na liście szkoleń
 

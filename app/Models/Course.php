@@ -320,6 +320,14 @@ class Course extends Model
     }
 
     /**
+     * Linki gościnne do nagrania, jeden na szkołę.
+     */
+    public function recordingShareLinks()
+    {
+        return $this->hasMany(CourseRecordingShareLink::class)->orderByDesc('id');
+    }
+
+    /**
      * Linki do materiałów (np. udostępnione pliki na Dysku Google).
      */
     public function fileLinks()

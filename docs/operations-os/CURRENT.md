@@ -30,7 +30,7 @@ Codzienne użycie ustaleń na karcie sprawy. Etap 3+ (konto trenera / brief) dop
 - Trenerzy są rekordami `instructors` w `pneadm`. Nie mają konta ani relacji do `users`.
 - Konta pnedu.pl (`pnedu.users`) to konta uczestników: imię, nazwisko, e-mail, hasło. Nie ma ról.
 - Konta ADM (`pneadm.users`) mają jedną rolę (`super_admin`, `admin`, `manager`, `user`) i uprawnienia.
-- Ankiety, materiały (linki), nagrania (URL) i zaświadczenia wiszą na konkretnym `courses`.
+- Ankiety, materiały (linki), nagrania (URL) i zaświadczenia wiszą na konkretnym `courses`. Osobny link szkoły do nagrania (`course_recording_share_links`) otwiera te URL na pnedu.pl bez konta, z datą ważności, opcjonalnym hasłem i licznikiem odtworzeń. Kanon: [RECORDING_SHARE_LINKS.md](../RECORDING_SHARE_LINKS.md).
 - Windykacja ma sprawę, opiekuna, termin następnego działania i historię działań — wyłącznie dla nieopłaconej faktury zamówienia.
 - Growth OS ma kampanię, zadania i decyzje wokół przygotowania webinaru / treści. To osobna domena.
 
