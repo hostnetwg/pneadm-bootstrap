@@ -1404,6 +1404,23 @@ class CoursesController extends Controller
         $validated['certificate_registration_birth_data_required'] = $request->boolean('certificate_registration_birth_data_required')
             && $validated['certificate_registration_collect_birth_data'];
 
+        $surveyError = $course->assignCertificateRegistrationSurvey(
+            (bool) $validated['certificate_registration_open'],
+            $request->boolean('certificate_registration_survey_prompt'),
+            $request->filled('certificate_registration_survey_link_id')
+                ? (int) $request->input('certificate_registration_survey_link_id')
+                : null,
+            (string) $request->input('certificate_registration_survey_mode', Course::CERTIFICATE_REGISTRATION_SURVEY_BUTTON),
+        );
+        if ($surveyError !== null) {
+            return back()->withInput()->withErrors([
+                'certificate_registration_survey_link_id' => $surveyError,
+            ]);
+        }
+        $validated['certificate_registration_survey_prompt'] = (bool) $course->certificate_registration_survey_prompt;
+        $validated['certificate_registration_survey_mode'] = $course->certificate_registration_survey_mode;
+        $validated['certificate_registration_survey_link_id'] = $course->certificate_registration_survey_link_id;
+
         // ✅ Sanityzacja HTML - dozwolone tagi Bootstrap 5 i standardowe HTML
         if (! empty($validated['offer_description_html'])) {
             $validated['offer_description_html'] = strip_tags($validated['offer_description_html'],

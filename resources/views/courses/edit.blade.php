@@ -545,6 +545,68 @@
                                 sync();
                             })();
                         </script>
+                        @php
+                            $registrationSurveyLinks = $course->surveyLinks;
+                            $selectedSurveyLinkId = old('certificate_registration_survey_link_id', $course->certificate_registration_survey_link_id);
+                            if ($selectedSurveyLinkId === null && $registrationSurveyLinks->count() === 1) {
+                                $selectedSurveyLinkId = $registrationSurveyLinks->first()->id;
+                            }
+                            $surveyPromptOn = session()->hasOldInput()
+                                ? (bool) old('certificate_registration_survey_prompt')
+                                : (bool) $course->certificate_registration_survey_prompt;
+                            $surveyMode = old('certificate_registration_survey_mode', $course->certificate_registration_survey_mode ?: 'button');
+                        @endphp
+                        <div class="border rounded p-3 mb-3" id="certificate-registration-survey">
+                            <p class="small text-muted mb-2">Po wysłaniu formularza na pnedu.pl uczestnik może dostać prośbę o ankietę. Po ankiecie na pnedu.pl jest już prośba o rekomendację (można ją pominąć). Ankieta Google tego kroku nie ma.</p>
+                            @if($registrationSurveyLinks->isEmpty())
+                                <p class="fw-semibold mb-1">Brak ankiety dla tego szkolenia</p>
+                                <p class="small text-muted mb-0">Dodaj ankietę na karcie szkolenia, potem wróć tutaj i włącz prośbę.</p>
+                            @else
+                                <div class="form-check mb-2">
+                                    <input type="checkbox" name="certificate_registration_survey_prompt" value="1" class="form-check-input" id="certificate_registration_survey_prompt" {{ $surveyPromptOn ? 'checked' : '' }}>
+                                    <label class="form-check-label" for="certificate_registration_survey_prompt">Po rejestracji poproś o wypełnienie ankiety</label>
+                                </div>
+                                <div id="certificate-registration-survey-options">
+                                    <label for="certificate_registration_survey_link_id" class="form-label">Ankieta</label>
+                                    <select name="certificate_registration_survey_link_id" id="certificate_registration_survey_link_id" class="form-select @error('certificate_registration_survey_link_id') is-invalid @enderror">
+                                        @if($registrationSurveyLinks->count() > 1)
+                                            <option value="">— wybierz ankietę —</option>
+                                        @endif
+                                        @foreach($registrationSurveyLinks as $surveyLink)
+                                            <option value="{{ $surveyLink->id }}" {{ (string) $selectedSurveyLinkId === (string) $surveyLink->id ? 'selected' : '' }}>
+                                                {{ $surveyLink->title ?: 'Ankieta bez tytułu' }} — {{ $surveyLink->providerLabel() }}{{ $surveyLink->is_active ? '' : ' (nieaktywna)' }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    @error('certificate_registration_survey_link_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                    <div class="form-text mb-2">Uczestnik zobaczy prośbę tylko wtedy, gdy ta ankieta jest aktywna i w swoim terminie.</div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="certificate_registration_survey_mode" id="certificate_registration_survey_mode_button" value="button" {{ $surveyMode !== 'redirect' ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="certificate_registration_survey_mode_button">Pokaż prośbę z przyciskiem</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="certificate_registration_survey_mode" id="certificate_registration_survey_mode_redirect" value="redirect" {{ $surveyMode === 'redirect' ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="certificate_registration_survey_mode_redirect">Przekieruj automatycznie na ankietę</label>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                        <script>
+                            (function () {
+                                var open = document.getElementById('certificate_registration_open');
+                                var box = document.getElementById('certificate-registration-survey');
+                                var prompt = document.getElementById('certificate_registration_survey_prompt');
+                                var options = document.getElementById('certificate-registration-survey-options');
+                                if (!open || !box) return;
+                                function sync() {
+                                    box.hidden = !open.checked;
+                                    if (options && prompt) options.hidden = !prompt.checked;
+                                }
+                                open.addEventListener('change', sync);
+                                if (prompt) prompt.addEventListener('change', sync);
+                                sync();
+                            })();
+                        </script>
                         @if($course->certificate_registration_token)
                             <div class="mb-3">
                                 <label class="form-label">Token (tylko do odczytu)</label>

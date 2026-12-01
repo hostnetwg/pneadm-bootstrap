@@ -239,6 +239,7 @@ class CertificateRegistrationController extends Controller
             'success' => true,
             'updated' => $result['updated'],
             'message' => $result['message'],
+            'survey' => $course->certificateRegistrationSurveyOffer(),
         ]);
     }
 

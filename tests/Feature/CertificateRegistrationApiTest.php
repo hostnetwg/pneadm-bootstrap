@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\CourseSurveyLink;
 use App\Models\Instructor;
 use App\Models\Participant;
+use App\Models\User;
 use App\Services\CertificateRegistrationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -27,7 +29,7 @@ class CertificateRegistrationApiTest extends TestCase
         $instructor = Instructor::create([
             'first_name' => 'Jan',
             'last_name' => 'Prowadzący',
-            'email' => 'jan.prowadzacy@example.test',
+            'email' => 'jan.'.uniqid().'@example.test',
             'is_active' => true,
         ]);
 
@@ -305,5 +307,97 @@ class CertificateRegistrationApiTest extends TestCase
             'email' => 'anna@example.com',
             'rodo_consent' => 1,
         ])->assertStatus(403);
+    }
+
+    public function test_register_returns_survey_only_when_prompt_is_on_and_survey_is_open(): void
+    {
+        $course = $this->createOpenRegistrationCourse();
+        $link = $this->makeSurveyLink($course, ['title' => 'Ankieta po webinarze', 'channel' => CourseSurveyLink::CHANNEL_NATIVE]);
+
+        $this->postRegister($this->registrationPayload())->assertOk()->assertJson(['survey' => null]);
+
+        $course->update([
+            'certificate_registration_survey_prompt' => true,
+            'certificate_registration_survey_mode' => Course::CERTIFICATE_REGISTRATION_SURVEY_REDIRECT,
+            'certificate_registration_survey_link_id' => $link->id,
+        ]);
+
+        $this->postRegister($this->registrationPayload('anna2@example.com'))
+            ->assertOk()
+            ->assertJsonPath('survey.mode', 'redirect')
+            ->assertJsonPath('survey.token', $link->public_token)
+            ->assertJsonPath('survey.native', true);
+
+        $link->update(['closes_at' => now()->subMinute()]);
+
+        $this->postRegister($this->registrationPayload('anna3@example.com'))
+            ->assertOk()
+            ->assertJson(['survey' => null]);
+    }
+
+    public function test_edit_form_offers_survey_choice_or_says_there_is_none(): void
+    {
+        $user = User::factory()->create([
+            'email_verified_at' => now(),
+            'is_active' => 1,
+        ]);
+        $course = $this->createOpenRegistrationCourse();
+
+        $this->actingAs($user)
+            ->get(route('courses.edit', $course))
+            ->assertOk()
+            ->assertSee('Brak ankiety dla tego szkolenia', false);
+
+        $this->makeSurveyLink($course, ['title' => 'Ankieta A']);
+        $this->makeSurveyLink($course, ['title' => 'Ankieta B']);
+
+        $this->actingAs($user)
+            ->get(route('courses.edit', $course))
+            ->assertOk()
+            ->assertSee('Ankieta A', false)
+            ->assertSee('Ankieta B', false)
+            ->assertSee('Po rejestracji poproś o wypełnienie ankiety', false)
+            ->assertSee('Przekieruj automatycznie na ankietę', false)
+            ->assertDontSee('Brak ankiety dla tego szkolenia', false);
+    }
+
+    public function test_survey_prompt_ignores_link_from_another_course(): void
+    {
+        $course = $this->createOpenRegistrationCourse();
+        $other = $this->createOpenRegistrationCourse([
+            'title' => 'Inne szkolenie',
+            'certificate_registration_token' => 'reg-token-other',
+        ]);
+        $foreign = $this->makeSurveyLink($other);
+
+        $error = $course->assignCertificateRegistrationSurvey(true, true, $foreign->id, 'button');
+
+        $this->assertNotNull($error);
+        $this->assertNull($course->certificate_registration_survey_link_id);
+    }
+
+    /** @param array<string, mixed> $overrides */
+    private function makeSurveyLink(Course $course, array $overrides = []): CourseSurveyLink
+    {
+        return CourseSurveyLink::create(array_merge([
+            'course_id' => $course->id,
+            'url' => 'https://pnedu.pl/ankieta/test',
+            'title' => 'Ankieta',
+            'channel' => CourseSurveyLink::CHANNEL_EXTERNAL,
+            'is_active' => true,
+            'order' => 0,
+        ], $overrides));
+    }
+
+    /** @return array<string, mixed> */
+    private function registrationPayload(string $email = 'anna1@example.com'): array
+    {
+        return [
+            'token' => 'reg-token-abc',
+            'first_name' => 'Anna',
+            'last_name' => 'Jeden',
+            'email' => $email,
+            'rodo_consent' => 1,
+        ];
     }
 }

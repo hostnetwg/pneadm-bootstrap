@@ -3,6 +3,10 @@
 Data utworzenia/aktualizacji: 2026-12-01
 Status: plan roboczy, do potwierdzenia przez właściciela
 
+## Ostatnio (2026-12-01) — Ankieta po rejestracji zaświadczenia
+
+Na edycji szkolenia, po włączeniu **Rejestracja zaświadczenia**, jest prośba o ankietę. Brak ankiety na szkoleniu: napis „Brak ankiety dla tego szkolenia”. Jedna ankieta jest wybrana od razu, kilka — z listy. Tryb: przycisk na stronie podziękowania albo automatyczne przejście. Uczestnik widzi to tylko, gdy ankieta jest aktywna i w terminie. Po ankiecie na pnedu.pl zostaje dotychczasowa prośba o rekomendację (można pominąć). Ankieta Google tego kroku nie ma. Imię z formularza rejestracji wchodzi na ankietę i na rekomendację; e-mail tylko gdy ankieta nie jest anonimowa. Migracja: `2026_12_01_180000_add_certificate_registration_survey_prompt_to_courses`. Kanon: [CERTIFICATES.md](./CERTIFICATES.md).
+
 ## Ostatnio (2026-12-01) — Link do nagrania dla szkoły
 
 Na karcie szkolenia, gdy jest nagranie, jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres na pnedu.pl (`/nagranie/{token}`). Nauczyciel ogląda film bez konta i bez logowania. Link ma datę ważności (do końca wybranego dnia), opcjonalne hasło i licznik odtworzeń. Kliknięcie play zwiększa licznik. Wyłączenie zamyka adres od razu. To nie zakłada konta i nie dopisuje uczestnika — od tego zostaje **Dopisanie do nagrania**. Migracja: `2026_12_01_160000_create_course_recording_share_links_table`. Kanon: [RECORDING_SHARE_LINKS.md](./RECORDING_SHARE_LINKS.md). Deploy: [2026-12-recording-share-links-deploy.md](./deploy/2026-12-recording-share-links-deploy.md).

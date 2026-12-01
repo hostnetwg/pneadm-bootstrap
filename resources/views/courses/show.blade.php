@@ -450,6 +450,22 @@
                                         <i class="fas fa-external-link-alt me-1"></i>Otwórz formularz w nowej karcie
                                     </a>
                                 @endif
+                                @if($course->certificate_registration_survey_prompt)
+                                    @php
+                                        $registrationSurvey = $course->certificateRegistrationSurveyLink;
+                                        $registrationSurveyVisible = $course->certificateRegistrationSurveyOffer() !== null;
+                                    @endphp
+                                    <p class="small mb-0 mt-2">
+                                        Po rejestracji: prośba o ankietę
+                                        @if($registrationSurvey)
+                                            „{{ $registrationSurvey->title ?: 'Ankieta' }}”
+                                        @endif
+                                        — {{ $course->certificate_registration_survey_mode === 'redirect' ? 'automatyczne przejście' : 'przycisk na stronie podziękowania' }}.
+                                        @if(! $registrationSurveyVisible)
+                                            <span class="text-warning">Teraz uczestnik jej nie zobaczy (ankieta nieaktywna, poza terminem albo usunięta).</span>
+                                        @endif
+                                    </p>
+                                @endif
                             @else
                                 <p class="text-muted mb-0">Wyłączona. Włącz w <a href="{{ route('courses.edit', [$course->id]) }}#certificate-registration">edycji kursu</a>.</p>
                             @endif

@@ -123,6 +123,8 @@ Po wysłaniu ankiety natywnej uczestnik trafia na osobny krok `/ankieta/{token}/
 oraz opcjonalny awatar. Wysłanie = zgoda na publikację (tekst przy przycisku; `publish_consent=true`).
 Powiązanie z `survey_response_id` przez sesję.
 
+Na edycji szkolenia, przy włączonej **Rejestracji zaświadczenia**, można włączyć prośbę o tę ankietę zaraz po formularzu na pnedu.pl (przycisk albo automatyczne przejście). Rekomendacja zostaje tym samym kolejnym krokiem. Szczegóły: [CERTIFICATES.md](./CERTIFICATES.md).
+
 **Moderacja adm:** `Ankiety → Rekomendacje` → `/surveys/testimonials`  
 Publikacja na homepage dopiero po ręcznym „Publikuj” (mimo zgody z formularza).  
 Edycja: przycisk **Edytuj** — poprawa opinii, autora, stanowiska, miasta i oceny (literówki przed publikacją).  

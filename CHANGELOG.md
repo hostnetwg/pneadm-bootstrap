@@ -7,6 +7,7 @@ Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1
 Na [liście szkoleń](/courses) otwórz szkolenie, które ma nagranie. Na karcie jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres. Nauczyciel otwiera nagranie na pnedu.pl bez konta i bez logowania. Link ma datę ważności, opcjonalne hasło i licznik odtworzeń.
 
 - Kanon: [RECORDING_SHARE_LINKS.md](docs/RECORDING_SHARE_LINKS.md)
+- **Hotfix 2026-12-01:** na [edycji szkolenia](/courses) przy włączonej rejestracji zaświadczenia można poprosić o ankietę (przycisk albo automatyczne przejście). Po ankiecie na pnedu.pl zostaje prośba o rekomendację. Kanon: [CERTIFICATES.md](docs/CERTIFICATES.md)
 
 ## 1.7 — 2026-12-01
 

@@ -122,6 +122,7 @@ Lista numerowana: linie zaczynające się od `1.`, `2.` itd. — renderowane jak
 - **Zakres:** pole „Zakres szkolenia / Zagadnienia” → `courses.description`
 - Szablon: `certificate_template_id`, format: `certificate_format`
 - **Rejestracja zaświadczenia:** checkbox `certificate_registration_open` („Włącz rejestrację zaświadczenia”) + token publiczny
+- **Ankieta po rejestracji** (gdy rejestracja włączona): `certificate_registration_survey_prompt` + wybrany `course_survey_links` (`certificate_registration_survey_link_id`) + tryb `button` (prośba z przyciskiem) albo `redirect` (automatyczne przejście). Brak ankiet na szkoleniu → napis „Brak ankiety dla tego szkolenia”. Kilka ankiet → lista wyboru. Uczestnik dostaje prośbę tylko gdy wybrana ankieta jest aktywna i w terminie. Po ankiecie natywnej jest już krok rekomendacji (`/ankieta/{token}/rekomendacja`); ankieta Google go nie ma. Imię i e-mail z formularza rejestracji uzupełniają ankietę (e-mail tylko gdy ankieta nie jest anonimowa). Migracja: `2026_12_01_180000_add_certificate_registration_survey_prompt_to_courses`.
 
 ### E-mail „Prześlij linki prowadzącemu”
 

@@ -25,6 +25,10 @@ class Course extends Model
 
     public const GOOGLE_CALENDAR_SYNC_SKIPPED = 'skipped';
 
+    public const CERTIFICATE_REGISTRATION_SURVEY_BUTTON = 'button';
+
+    public const CERTIFICATE_REGISTRATION_SURVEY_REDIRECT = 'redirect';
+
     protected $fillable = [
         'title',
         'description',
@@ -50,6 +54,9 @@ class Course extends Model
         'certificate_registration_token',
         'certificate_registration_collect_birth_data',
         'certificate_registration_birth_data_required',
+        'certificate_registration_survey_prompt',
+        'certificate_registration_survey_mode',
+        'certificate_registration_survey_link_id',
         'recording_enrollment_open',
         'recording_enrollment_ends_at',
         'recording_enrollment_token',
@@ -88,6 +95,8 @@ class Course extends Model
         'certificate_registration_ends_at' => 'datetime',
         'certificate_registration_collect_birth_data' => 'boolean',
         'certificate_registration_birth_data_required' => 'boolean',
+        'certificate_registration_survey_prompt' => 'boolean',
+        'certificate_registration_survey_link_id' => 'integer',
         'recording_enrollment_open' => 'boolean',
         'recording_enrollment_ends_at' => 'datetime',
         'next_participant_order' => 'integer',
@@ -341,6 +350,70 @@ class Course extends Model
     public function surveyLinks()
     {
         return $this->hasMany(CourseSurveyLink::class)->orderBy('order');
+    }
+
+    public function certificateRegistrationSurveyLink()
+    {
+        return $this->belongsTo(CourseSurveyLink::class, 'certificate_registration_survey_link_id');
+    }
+
+    /**
+     * Ustawia prośbę o ankietę po formularzu rejestracji zaświadczenia.
+     * Ankieta musi należeć do tego szkolenia. Zwraca komunikat błędu albo null.
+     */
+    public function assignCertificateRegistrationSurvey(bool $registrationOpen, bool $prompt, ?int $linkId, string $mode): ?string
+    {
+        $link = null;
+        if ($linkId) {
+            $link = CourseSurveyLink::query()->where('course_id', $this->id)->whereKey($linkId)->first();
+        }
+
+        if ($registrationOpen && $prompt && $link === null) {
+            return 'Wybierz ankietę tego szkolenia. Jeśli na szkoleniu nie ma ankiety, najpierw ją dodaj.';
+        }
+
+        $this->certificate_registration_survey_prompt = $registrationOpen && $prompt && $link !== null;
+        $this->certificate_registration_survey_mode = $mode === self::CERTIFICATE_REGISTRATION_SURVEY_REDIRECT
+            ? self::CERTIFICATE_REGISTRATION_SURVEY_REDIRECT
+            : self::CERTIFICATE_REGISTRATION_SURVEY_BUTTON;
+        $this->certificate_registration_survey_link_id = $link?->id;
+
+        return null;
+    }
+
+    /**
+     * Dane ankiety do pokazania uczestnikowi po rejestracji.
+     * Null, gdy prośba jest wyłączona albo wybrana ankieta nie jest teraz dostępna.
+     *
+     * @return array{mode: string, token: string, title: string, native: bool, anonymous: bool}|null
+     */
+    public function certificateRegistrationSurveyOffer(): ?array
+    {
+        if (! $this->certificate_registration_survey_prompt) {
+            return null;
+        }
+
+        $link = $this->certificateRegistrationSurveyLink;
+        if (! $link instanceof CourseSurveyLink || (int) $link->course_id !== (int) $this->id || ! $link->isAvailableNow()) {
+            return null;
+        }
+
+        $token = strtolower(trim((string) $link->public_token));
+        if ($token === '') {
+            return null;
+        }
+
+        $title = trim((string) ($link->title ?? ''));
+
+        return [
+            'mode' => $this->certificate_registration_survey_mode === self::CERTIFICATE_REGISTRATION_SURVEY_REDIRECT
+                ? self::CERTIFICATE_REGISTRATION_SURVEY_REDIRECT
+                : self::CERTIFICATE_REGISTRATION_SURVEY_BUTTON,
+            'token' => $token,
+            'title' => $title !== '' ? $title : 'Ankieta',
+            'native' => $link->isNative(),
+            'anonymous' => (bool) $link->is_anonymous,
+        ];
     }
 
     /**
