@@ -9,6 +9,7 @@ use App\Models\ClosedTrainingCase;
 use App\Models\ClosedTrainingCaseEvent;
 use App\Models\Course;
 use App\Models\CoursePriceVariant;
+use App\Models\CourseSurveyLink;
 use App\Models\FormOrder;
 use App\Models\Instructor;
 use App\Models\Participant;
@@ -2760,6 +2761,134 @@ class ClosedTrainingCaseTest extends TestCase
         $this->assertTrue(
             $case->events()->where('body', 'Wysłano e-mail z nagraniem (1 odbiorców).')->exists()
         );
+    }
+
+    public function test_onsite_follow_up_email_confirms_training_and_asks_for_survey_and_participants(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase([
+            'contact_email' => 'szkola@example.com',
+            'status' => ClosedTrainingCase::STATUS_IN_PROGRESS,
+            'topic' => 'Rada stacjonarna',
+        ]);
+        $online = $this->makeCourse([
+            'title' => 'Szkolenie online bez przycisku',
+            'type' => 'online',
+            'category' => 'closed',
+            'closed_training_case_id' => $case->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.show', $case))
+            ->assertOk()
+            ->assertDontSee('E-mail po szkoleniu stacjonarnym', false);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.prepare-onsite-follow-up', $case))
+            ->assertRedirect(route('closed-training-cases.show', $case))
+            ->assertSessionHas('error');
+
+        $online->update(['closed_training_case_id' => null]);
+        $instructor = Instructor::query()->create([
+            'title' => 'dr',
+            'first_name' => 'Anna',
+            'last_name' => 'Nowak',
+            'email' => 'anna.nowak.'.uniqid().'@example.com',
+            'is_active' => true,
+        ]);
+        $start = Carbon::parse('2026-11-12 09:00:00', 'Europe/Warsaw');
+        $course = $this->makeCourse([
+            'title' => 'Szkolenie rady w szkole',
+            'type' => 'offline',
+            'category' => 'closed',
+            'instructor_id' => $instructor->id,
+            'start_date' => $start,
+            'end_date' => $start->copy()->addHours(5),
+            'closed_training_case_id' => $case->id,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.show', $case))
+            ->assertOk()
+            ->assertSeeInOrder([
+                'Przygotuj e-mail z terminem',
+                'E-mail po szkoleniu stacjonarnym',
+            ], false);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.prepare-onsite-follow-up', $case))
+            ->assertRedirect(route('closed-training-cases.show', $case).'#closed-training-case-email')
+            ->assertSessionHas('email_draft');
+
+        $draft = session('email_draft');
+        $this->assertIsArray($draft);
+        $this->assertSame('onsite_follow_up', $draft['intent']);
+        $this->assertStringContainsString('Szkolenie stacjonarne – potwierdzenie przeprowadzenia – Szkolenie rady w szkole', $draft['subject']);
+        $course->refresh();
+        $shownStart = $course->start_date->timezone('Europe/Warsaw');
+        $shownEnd = $course->end_date->timezone('Europe/Warsaw')->format('H:i');
+        $this->assertNotSame($shownStart->format('H:i'), $shownEnd);
+        $this->assertStringContainsString(
+            'potwierdzamy przeprowadzenie szkolenia stacjonarnego <strong>Szkolenie rady w szkole</strong>.<br>Data: '
+            .$shownStart->format('d.m.Y').' r., godz. '.$shownStart->format('H:i')
+            .'<br>Prowadzący: Anna Nowak',
+            $draft['body']
+        );
+        $this->assertStringNotContainsString($shownEnd, $draft['body']);
+        $this->assertStringNotContainsString('dr Anna', $draft['body']);
+        $this->assertStringContainsString(
+            '<strong>W celu przygotowania zaświadczeń prosimy o przesłanie listy uczestników. Przy każdej osobie potrzebujemy: imię, nazwisko, data urodzenia i miejsce urodzenia.</strong><br><br>',
+            $draft['body']
+        );
+        $this->assertStringNotContainsString('Prosimy o przekazanie nauczycielom ankiety', $draft['body']);
+
+        CourseSurveyLink::query()->create([
+            'course_id' => $course->id,
+            'url' => 'https://forms.example.test/nieaktywna',
+            'title' => 'Ankieta wyłączona',
+            'channel' => CourseSurveyLink::CHANNEL_EXTERNAL,
+            'is_active' => false,
+            'order' => 0,
+        ]);
+        $active = CourseSurveyLink::query()->create([
+            'course_id' => $course->id,
+            'url' => 'https://forms.example.test/ankieta-rady',
+            'title' => 'Ankieta po radzie',
+            'channel' => CourseSurveyLink::CHANNEL_EXTERNAL,
+            'is_active' => true,
+            'order' => 1,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.prepare-onsite-follow-up', $case))
+            ->assertRedirect(route('closed-training-cases.show', $case).'#closed-training-case-email');
+
+        $withSurvey = session('email_draft');
+        $this->assertIsArray($withSurvey);
+        $surveyUrl = $active->participantFacingSurveyUrl();
+        $this->assertStringContainsString('Prosimy o przekazanie nauczycielom ankiety: do wypełnienia', $withSurvey['body']);
+        $this->assertStringContainsString('<strong>ANKIETA</strong> <a href="'.e($surveyUrl).'">'.$surveyUrl.'</a>', $withSurvey['body']);
+        $this->assertStringNotContainsString('Ankieta po radzie', $withSurvey['body']);
+        $this->assertStringNotContainsString('https://forms.example.test/nieaktywna', $withSurvey['body']);
+        $this->assertStringNotContainsString('Ankieta wyłączona', $withSurvey['body']);
+
+        Mail::fake();
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.send', $case), [
+                'email_subject' => $withSurvey['subject'],
+                'email_body' => $withSurvey['body'],
+                'send_mode' => 'school',
+                'email_recipients' => ['szkola@example.com'],
+                'email_intent' => 'onsite_follow_up',
+            ])
+            ->assertRedirect(route('closed-training-cases.show', $case))
+            ->assertSessionHas('success');
+
+        $case->refresh();
+        $this->assertSame(ClosedTrainingCase::STATUS_IN_PROGRESS, $case->status);
+        $event = $case->events()->reorder()->where('event_type', ClosedTrainingCaseEvent::TYPE_EMAIL_SENT)->latest('id')->first();
+        $this->assertStringContainsString('E-mail: po szkoleniu stacjonarnym', (string) $event?->body);
+        $this->assertStringContainsString($surveyUrl, (string) $event?->body);
     }
 
     private function makeCase(array $overrides = []): ClosedTrainingCase

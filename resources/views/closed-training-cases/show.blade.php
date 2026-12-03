@@ -573,13 +573,26 @@
                                     </button>
                                 </div>
                                 @if($canPrepareScheduledEmail ?? false)
-                                    <form method="POST" action="{{ route('closed-training-cases.email.prepare-scheduled', $case) }}" class="mt-3">
-                                        @csrf
-                                        <button type="submit" class="btn btn-success btn-sm">
-                                            <i class="bi bi-envelope me-1" aria-hidden="true"></i>Przygotuj e-mail z terminem
-                                        </button>
-                                    </form>
-                                    <p class="form-text mb-0 mt-2">Wstawi temat i treść do formularza po prawej. Po wysłaniu do szkoły sprawa pozostaje w statusie W toku.</p>
+                                    <div class="d-flex flex-wrap gap-2 mt-3">
+                                        <form method="POST" action="{{ route('closed-training-cases.email.prepare-scheduled', $case) }}" class="mb-0">
+                                            @csrf
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="bi bi-envelope me-1" aria-hidden="true"></i>Przygotuj e-mail z terminem
+                                            </button>
+                                        </form>
+                                        @if($canPrepareOnsiteFollowUpEmail ?? false)
+                                            <form method="POST" action="{{ route('closed-training-cases.email.prepare-onsite-follow-up', $case) }}" class="mb-0">
+                                                @csrf
+                                                <button type="submit" class="btn btn-success btn-sm">
+                                                    <i class="bi bi-envelope me-1" aria-hidden="true"></i>E-mail po szkoleniu stacjonarnym
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                    <p class="form-text mb-0 mt-2">Wstawi temat i treść do formularza po prawej. Po wysłaniu e-maila z terminem do szkoły sprawa pozostaje w statusie W toku.</p>
+                                    @if($canPrepareOnsiteFollowUpEmail ?? false)
+                                        <p class="form-text mb-0">E-mail po szkoleniu stacjonarnym potwierdza przeprowadzenie, prosi o przekazanie ankiety nauczycielom (gdy jest na szkoleniu) i o listę uczestników do zaświadczeń. Status sprawy bez zmian.</p>
+                                    @endif
                                 @elseif($case->course && ($case->course->type ?? '') === 'online')
                                     <p class="form-text text-warning mb-0 mt-3">Aby przygotować e-mail z linkiem, uzupełnij link ClickMeeting (meeting_link) albo włącz gościnny live na pnedu.pl.</p>
                                 @endif

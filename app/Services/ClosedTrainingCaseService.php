@@ -88,7 +88,7 @@ class ClosedTrainingCaseService
 
     /**
      * @param  list<string>|string  $toEmails
-     * @param  'school'|'test'|'scheduled_notice'|'instructor'|'thank_you'  $kind
+     * @param  'school'|'test'|'scheduled_notice'|'instructor'|'thank_you'|'onsite_follow_up'  $kind
      */
     public function recordSchoolEmailSent(
         ClosedTrainingCase $case,
@@ -109,6 +109,7 @@ class ClosedTrainingCaseService
             'test' => 'E-mail testowy (nie do szkoły)',
             'scheduled_notice' => 'E-mail: info o terminie szkolenia',
             'thank_you' => 'E-mail: podziękowanie i zaświadczenia',
+            'onsite_follow_up' => 'E-mail: po szkoleniu stacjonarnym',
             'instructor' => 'E-mail do prowadzącego',
             default => 'E-mail wysłany do szkoły',
         };

@@ -10,6 +10,7 @@ use App\Models\Instructor;
 use App\Models\TrainingOffer;
 use App\Models\User;
 use App\Services\ClosedTrainingCaseCoordinationEmailBuilder;
+use App\Services\ClosedTrainingCaseOnsiteFollowUpEmailBuilder;
 use App\Services\ClosedTrainingCaseScheduledEmailBuilder;
 use App\Services\ClosedTrainingCaseService;
 use App\Services\ClosedTrainingCaseThankYouEmailBuilder;
@@ -35,6 +36,7 @@ class ClosedTrainingCaseController extends Controller
         private readonly ClosedTrainingCaseScheduledEmailBuilder $scheduledEmailBuilder,
         private readonly ClosedTrainingCaseCoordinationEmailBuilder $coordinationEmailBuilder,
         private readonly ClosedTrainingCaseThankYouEmailBuilder $thankYouEmailBuilder,
+        private readonly ClosedTrainingCaseOnsiteFollowUpEmailBuilder $onsiteFollowUpEmailBuilder,
         private readonly TrainerPortalService $trainerPortal,
     ) {}
 
@@ -275,6 +277,7 @@ class ClosedTrainingCaseController extends Controller
             'instructors' => $this->instructorsForSelect($closedTrainingCase),
             'negotiationLocked' => $closedTrainingCase->isLinkedToCourse(),
             'canPrepareScheduledEmail' => $this->scheduledEmailBuilder->canPrepare($closedTrainingCase),
+            'canPrepareOnsiteFollowUpEmail' => $this->onsiteFollowUpEmailBuilder->canPrepare($closedTrainingCase),
             'canPrepareThankYouEmail' => $this->thankYouEmailBuilder->canPrepare($closedTrainingCase),
             'canEmailInstructor' => $this->coordinationEmailBuilder->canEmailInstructor($closedTrainingCase),
             'instructorEmail' => $this->coordinationEmailBuilder->instructorEmail($closedTrainingCase),
@@ -729,6 +732,28 @@ class ClosedTrainingCaseController extends Controller
             ]);
     }
 
+    public function prepareOnsiteFollowUpEmail(ClosedTrainingCase $closedTrainingCase): RedirectResponse
+    {
+        $draft = $this->onsiteFollowUpEmailBuilder->build($closedTrainingCase);
+        if ($draft['ok'] !== true) {
+            return redirect()
+                ->route('closed-training-cases.show', $closedTrainingCase)
+                ->with('error', $draft['error']);
+        }
+
+        return redirect()
+            ->route('closed-training-cases.show', $closedTrainingCase)
+            ->withFragment('closed-training-case-email')
+            ->with('success', 'Przygotowano e-mail po szkoleniu stacjonarnym. Sprawdź treść i wyślij.')
+            ->with('email_draft', [
+                'subject' => $draft['subject'],
+                'body' => $draft['html'],
+                'intent' => 'onsite_follow_up',
+                'send_mode' => 'school',
+                'share_contacts' => false,
+            ]);
+    }
+
     public function prepareThankYouEmail(ClosedTrainingCase $closedTrainingCase): RedirectResponse
     {
         $draft = $this->thankYouEmailBuilder->build($closedTrainingCase);
@@ -858,7 +883,7 @@ class ClosedTrainingCaseController extends Controller
             'email_recipients' => ['nullable', 'array'],
             'email_recipients.*' => ['string', 'email', Rule::in($allowedSchool)],
             'test_recipient' => ['nullable', 'string', 'email', Rule::in($allowedTest)],
-            'email_intent' => ['nullable', Rule::in(['general', 'scheduled_notice', 'instructor_brief', 'instructor_details', 'thank_you'])],
+            'email_intent' => ['nullable', Rule::in(['general', 'scheduled_notice', 'instructor_brief', 'instructor_details', 'thank_you', 'onsite_follow_up'])],
             'notify_instructor' => ['nullable', 'boolean'],
             'instructor_brief_subject' => ['nullable', 'string', 'max:255'],
             'instructor_brief_body' => ['nullable', 'string', 'max:20000'],
@@ -882,6 +907,7 @@ class ClosedTrainingCaseController extends Controller
         $isInstructorOnly = $sendMode === 'instructor';
         $isScheduledNotice = ($data['email_intent'] ?? 'general') === 'scheduled_notice';
         $isThankYou = ($data['email_intent'] ?? 'general') === 'thank_you';
+        $isOnsiteFollowUp = ($data['email_intent'] ?? 'general') === 'onsite_follow_up';
         $notifyInstructor = $request->boolean('notify_instructor');
         $updateWaitingOn = $request->boolean('update_waiting_on');
         $instructorBriefSubject = null;
@@ -986,6 +1012,7 @@ class ClosedTrainingCaseController extends Controller
             $isInstructorOnly => 'instructor',
             $isScheduledNotice => 'scheduled_notice',
             $isThankYou && $sendMode === 'school' => 'thank_you',
+            $isOnsiteFollowUp && $sendMode === 'school' => 'onsite_follow_up',
             default => 'school',
         };
 

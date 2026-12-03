@@ -6,6 +6,8 @@ Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1
 
 Na [liście szkoleń](/courses) otwórz szkolenie, które ma nagranie. Na karcie jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres. Nauczyciel otwiera nagranie na pnedu.pl bez konta i bez logowania. Link ma datę ważności, opcjonalne hasło i licznik odtworzeń.
 
+- **Hotfix 2026-12-03:** na [sprawie szkolenia zamkniętego](/closed-training-cases), przy szkoleniu stacjonarnym, obok **Przygotuj e-mail z terminem** jest **E-mail po szkoleniu stacjonarnym**. Potwierdza przeprowadzenie, prosi o ankietę dla nauczycieli (gdy jest na szkoleniu) i o listę uczestników do zaświadczeń. Kanon: [operations-os/CURRENT.md](docs/operations-os/CURRENT.md)
+
 - Kanon: [RECORDING_SHARE_LINKS.md](docs/RECORDING_SHARE_LINKS.md)
 - **Hotfix 2026-12-01:** na [edycji szkolenia](/courses) przy włączonej rejestracji zaświadczenia można poprosić o ankietę (przycisk albo automatyczne przejście). Po ankiecie na pnedu.pl zostaje prośba o rekomendację. Kanon: [CERTIFICATES.md](docs/CERTIFICATES.md)
 - **Hotfix 2026-12-01:** w [ustawieniach ankiet](/settings/ankiety) można włączyć przy opiniach na pnedu.pl **Temat szkolenia** i **Prowadzący**. Domyślnie wyłączone. Kanon: [SURVEYS.md](docs/SURVEYS.md)
