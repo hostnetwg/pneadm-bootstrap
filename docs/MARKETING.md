@@ -211,7 +211,7 @@ Stan po migracji `2026_06_16_100001_normalize_marketing_source_type_utm_values.p
 ## 6. Przepływ pracy operatora
 
 1. **Marketing → Typy źródeł** — utrzymuj poprawne UTM (lista + legenda).
-2. **Marketing → Kampanie** — utwórz kampanię: typ źródła, szkolenie, strona docelowa (opis vs formularz).
+2. **Marketing → Kampanie** — utwórz kampanię: typ źródła, szkolenie, strona docelowa (opis vs formularz). Przycisk **Zaproponuj** przy nazwie wstawia etykietę typu (`Facebook`, `E-mail`, …), tytuł szkolenia i datę rozpoczęcia w nawiasie, np. `E-mail AI dla nauczycieli (2026-09-15)`.
 3. Zapisz → **podgląd kampanii** z linkiem UTM do skopiowania (lub edycja / lista kampanii).
 4. Wklej link UTM w newsletter / reklamę / post.
 5. **Marketing → Lejek konwersji** — porównaj wejścia vs zamówienia vs faktury per kampania.

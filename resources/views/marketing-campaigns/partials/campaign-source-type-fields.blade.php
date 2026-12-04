@@ -10,7 +10,9 @@
             id="source_type_id" name="source_type_id" required>
         <option value="">— wybierz kanał (newsletter, Facebook, strona…) —</option>
         @foreach($sourceTypes as $sourceType)
-            <option value="{{ $sourceType->id }}" {{ (int) $selectedSourceTypeId === (int) $sourceType->id ? 'selected' : '' }}>
+            <option value="{{ $sourceType->id }}"
+                    data-name-label="{{ $sourceType->suggestedNamePrefix() }}"
+                    {{ (int) $selectedSourceTypeId === (int) $sourceType->id ? 'selected' : '' }}>
                 {{ $sourceType->name }}@if(filled($sourceType->utm_source)) · {{ $sourceType->utm_source }}@endif
             </option>
         @endforeach

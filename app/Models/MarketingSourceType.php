@@ -84,4 +84,43 @@ class MarketingSourceType extends Model
             $this->attributes['slug'] = \Str::slug($value);
         }
     }
+
+    /**
+     * Krótka etykieta na początek nazwy kampanii (przycisk „Zaproponuj”).
+     * Maile z różnych skrzynek schodzą do „E-mail”; reszta bierze nazwę typu bez dopisku w nawiasie.
+     * Pierwsza litera etykiety jest zawsze wielka.
+     */
+    public function suggestedNamePrefix(): string
+    {
+        $name = trim((string) $this->name);
+        $slug = mb_strtolower((string) $this->slug);
+        $source = mb_strtolower((string) ($this->utm_source ?? ''));
+        $medium = mb_strtolower((string) ($this->default_utm_medium ?? ''));
+
+        $isEmail = $medium === 'email'
+            || $source === 'newsletter'
+            || str_contains($slug, 'email')
+            || str_contains($name, '@')
+            || preg_match('/e-?mail/iu', $name) === 1;
+
+        if ($isEmail) {
+            return 'E-mail';
+        }
+
+        $short = preg_split('/\s*[(\x{2014}\x{2013}]|\s+-\s+/u', $name, 2)[0] ?? $name;
+        $short = trim((string) $short);
+
+        $prefix = match (mb_strtolower($short)) {
+            'facebook' => 'Facebook',
+            'tiktok' => 'TikTok',
+            'youtube' => 'YouTube',
+            default => $short,
+        };
+
+        if ($prefix === '') {
+            return '';
+        }
+
+        return mb_strtoupper(mb_substr($prefix, 0, 1)).mb_substr($prefix, 1);
+    }
 }

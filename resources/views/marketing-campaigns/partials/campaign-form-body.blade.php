@@ -63,6 +63,7 @@
     subtitle="Etykiety widoczne w adm — nie trafiają do linku."
     accent="secondary">
     @include('marketing-campaigns.partials.campaign-name-description-fields', [
+        'isCreate' => $isCreate,
         'nameDefault' => $isCreate ? '' : $marketingCampaign->name,
         'descriptionDefault' => $isCreate ? '' : $marketingCampaign->description,
     ])
