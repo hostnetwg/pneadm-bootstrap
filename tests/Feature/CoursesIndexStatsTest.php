@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\ClosedTrainingCase;
 use App\Models\Course;
+use App\Models\CourseVideo;
 use App\Models\Instructor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -177,6 +178,35 @@ class CoursesIndexStatsTest extends TestCase
         $response->assertSee('UNIQ-ENDED-ACTIVE-ROW');
         $response->assertSee('<tr class="table-secondary text-muted">', false);
         $response->assertDontSee('<tr class="course-row-inactive">', false);
+    }
+
+    public function test_past_course_youtube_player_sends_referrer_despite_page_policy(): void
+    {
+        $user = $this->actingOperator();
+        $course = $this->createCourse([
+            'title' => 'UNIQ-YT-REFERRER-153',
+            'start_date' => now()->subDays(2),
+            'end_date' => now()->subDay(),
+        ]);
+        CourseVideo::create([
+            'course_id' => $course->id,
+            'video_url' => 'https://www.youtube.com/watch?v=abcdefghijk',
+            'platform' => 'youtube',
+            'title' => 'Nagranie 1',
+            'order' => 1,
+        ]);
+
+        $response = $this->actingAs($user)
+            ->get(route('courses.index', [
+                'date_filter' => 'past',
+                'search' => 'UNIQ-YT-REFERRER-153',
+            ]));
+
+        $response->assertOk();
+        $response->assertSee('data-src="https://www.youtube.com/embed/abcdefghijk"', false);
+        $response->assertSee('referrerpolicy="strict-origin-when-cross-origin"', false);
+        $htaccess = (string) file_get_contents(public_path('.htaccess'));
+        $this->assertStringContainsString('Header always set Referrer-Policy "no-referrer"', $htaccess);
     }
 
     public function test_ended_inactive_course_prefers_inactive_row_class(): void

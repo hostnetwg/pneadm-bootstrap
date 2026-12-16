@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="{{ asset('css/bootstrap-icons.css') }}">
 
     <!-- Styles / Scripts -->
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {!! \App\Support\BuiltAssets::tags(['resources/css/app.css', 'resources/js/app.js']) !!}
     
     <style>
         .hero-gradient {

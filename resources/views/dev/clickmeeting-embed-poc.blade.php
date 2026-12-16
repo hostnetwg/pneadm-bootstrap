@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>ClickMeeting embed PoC (local)</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {!! \App\Support\BuiltAssets::tags(['resources/css/app.css', 'resources/js/app.js']) !!}
     <style>
         #cm-embed-shell:not(.is-fullscreen) {
             min-height: 60vh;

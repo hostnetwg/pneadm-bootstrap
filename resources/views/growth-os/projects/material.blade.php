@@ -1108,14 +1108,13 @@
         @if($mailFields !== null)
         @push('scripts')
             @php
-                try {
-                    echo app(\Illuminate\Foundation\Vite::class)(['resources/js/growth-mail-editor.js']);
-                } catch (\Throwable $viteException) {
-                    report($viteException);
-                    echo '<div class="alert alert-warning m-3" role="alert">Brak zbudowanego JS edytora maila (<code>npm run build</code>). '
-                        .e($viteException->getMessage()).'</div>';
-                }
+                $mailEditorAssets = \App\Support\BuiltAssets::tags(['resources/js/growth-mail-editor.js']);
             @endphp
+            @if ($mailEditorAssets !== '')
+                {!! $mailEditorAssets !!}
+            @else
+                <div class="alert alert-warning m-3" role="alert">Brak zbudowanego JS edytora maila w <code>public/build</code>.</div>
+            @endif
         @endpush
     @endif
 </x-app-layout>
