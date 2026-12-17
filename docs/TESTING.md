@@ -151,6 +151,8 @@ Testy integracyjne z prawdziwym API Sendy — wyjątki mockowane przez `Http::fa
 
 Szczegóły provision PNEDU: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNEDU_PROVISION.md).
 
+- `FormOrderCourseListOnlyTest`: różowy przycisk „tylko lista” dopisuje `participants.roster_only`, nie oznacza PNEDU i nie dubluje przy drugim kliknięciu.
+
 ## Weryfikacja katalogu bez sprzedaży — 2026-09-13
 
 - `pneadm` `test_admin_can_keep_course_in_catalog_with_sales_disabled`: `is_public` bez `is_active` na ofercie, produkt zostaje aktywny.

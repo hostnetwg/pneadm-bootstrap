@@ -171,6 +171,18 @@
             {{-- pojedynczy przycisk jest już przy karcie --}}
         @endif
 
+        @if($activeParticipants->count() > 0)
+            <div class="mt-2">
+                <button type="button"
+                        class="btn w-100 text-white js-course-list-only-btn"
+                        style="background-color: #ff1493; border-color: #d10078;"
+                        onclick="openCourseListOnlyModal({{ (int) $zamowienie->id }})">
+                    <i class="bi bi-list-ul"></i> Dodaj wszystkich tylko do listy uczestników szkolenia
+                </button>
+                <div id="courseListOnlyResult" class="mt-2"></div>
+            </div>
+        @endif
+
         @php
             $provisionedCount = $activeParticipants->count() - $unprovisionedCount;
             $canResetAll = (auth()->user()->hasRole('admin') || auth()->user()->hasRole('super_admin'))

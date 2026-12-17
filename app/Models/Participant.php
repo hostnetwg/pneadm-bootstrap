@@ -23,11 +23,13 @@ class Participant extends Model
         'birth_place',
         'phone',
         'notes',
+        'roster_only',
         'access_expires_at',
     ];
 
     protected $casts = [
         'birth_date' => 'date',
+        'roster_only' => 'boolean',
         'access_expires_at' => 'datetime',
     ];
 

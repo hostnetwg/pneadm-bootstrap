@@ -2188,6 +2188,83 @@ nowoczesna-edukacja.pl `;
                 });
         }
 
+        function openCourseListOnlyModal(orderId) {
+            const modalEl = document.getElementById('courseListOnlyModal');
+            if (!modalEl) {
+                return;
+            }
+            modalEl.dataset.orderId = String(orderId);
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+
+        function submitCourseListOnly() {
+            const modalEl = document.getElementById('courseListOnlyModal');
+            const orderId = modalEl ? modalEl.dataset.orderId : '';
+            const confirmBtn = document.getElementById('courseListOnlyConfirmBtn');
+            const resultDiv = document.getElementById('courseListOnlyResult');
+            if (!orderId) {
+                return;
+            }
+            if (confirmBtn) {
+                confirmBtn.disabled = true;
+            }
+            if (resultDiv) {
+                resultDiv.innerHTML = `
+                    <div class="alert alert-info py-2 mb-0 small" role="status">
+                        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                        Dopisuję uczestników do listy szkolenia…
+                    </div>`;
+            }
+            fetch(`/form-orders/${orderId}/participants/course-list-only`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                },
+                body: JSON.stringify({}),
+            })
+                .then((response) => response.json().then((data) => ({ ok: response.ok, data })))
+                .then(({ data }) => {
+                    const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+                    if (modal) {
+                        modal.hide();
+                    }
+                    if (confirmBtn) {
+                        confirmBtn.disabled = false;
+                    }
+                    const text = data.message || data.error || 'Gotowe.';
+                    const ok = !!data.success;
+                    if (typeof window.formOrderPlayUiSound === 'function') {
+                        window.formOrderPlayUiSound(ok ? 'success' : 'error');
+                    }
+                    if (resultDiv) {
+                        resultDiv.innerHTML = `
+                        <div class="alert ${ok ? 'alert-success' : 'alert-danger'} alert-dismissible fade show mb-0 py-2 small" role="status">
+                            <i class="bi ${ok ? 'bi-check-circle' : 'bi-exclamation-triangle'}"></i>
+                            ${text}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>`;
+                    }
+                })
+                .catch(() => {
+                    if (confirmBtn) {
+                        confirmBtn.disabled = false;
+                    }
+                    if (typeof window.formOrderPlayUiSound === 'function') {
+                        window.formOrderPlayUiSound('error');
+                    }
+                    if (resultDiv) {
+                        resultDiv.innerHTML = `
+                        <div class="alert alert-danger alert-dismissible fade show mb-0 py-2 small" role="alert">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            Nie udało się połączyć z serwerem.
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>`;
+                    }
+                });
+        }
+
         function ifirmaPrefixSzkolenieInProductName() {
             const el = document.getElementById('ifirma_prefix_szkolenie_in_product_name');
             return !!(el && el.checked);
@@ -4686,6 +4763,36 @@ nowoczesna-edukacja.pl `;
                     </button>
                     <button type="button" class="btn btn-primary" id="resendPneduAccessSendBtn" disabled>
                         <i class="bi bi-send"></i> Wyślij
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="courseListOnlyModal" tabindex="-1" aria-labelledby="courseListOnlyModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header text-white" style="background-color: #ff1493;">
+                    <h5 class="modal-title" id="courseListOnlyModalLabel">
+                        <i class="bi bi-list-ul"></i> Tylko lista uczestników
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Doda wszystkich uczestników tego zamówienia do listy uczestników szkolenia.</p>
+                    <ul class="mb-0">
+                        <li>bez wysyłki e-maila,</li>
+                        <li>bez zakładania kont na pnedu.pl,</li>
+                        <li>bez oznaczania ich jako dodanych do PNEDU.</li>
+                    </ul>
+                    <p class="mb-0 mt-2 small text-muted">Przyciski „Dodaj uczestnika do PNEDU” i „Dodaj wszystkich naraz” zostają.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    <button type="button" class="btn text-white" id="courseListOnlyConfirmBtn"
+                            style="background-color: #ff1493; border-color: #d10078;"
+                            onclick="submitCourseListOnly()">
+                        Dodaj tylko do listy
                     </button>
                 </div>
             </div>

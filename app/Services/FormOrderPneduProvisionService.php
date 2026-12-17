@@ -135,7 +135,12 @@ class FormOrderPneduProvisionService
                 if ($reusedParticipant) {
                     // Po „Wycofaj dostęp PNEDU” bez usunięcia uczestnik zostaje na liście szkolenia —
                     // ponowne dodanie odtwarza powiązanie i status, bez duplikatu w participants.
+                    // Wiersz z „tylko lista” (roster_only) dopiero teraz staje się dostępem PNEDU.
                     $courseParticipant = $existingParticipant;
+                    if ($courseParticipant->roster_only) {
+                        $courseParticipant->roster_only = false;
+                        $courseParticipant->save();
+                    }
                 } else {
                     $birthData = $this->copyBirthDataFromPreviousParticipant($email);
                     $variant = null;
@@ -438,6 +443,165 @@ class FormOrderPneduProvisionService
             'results' => $results,
             'error' => $ok === 0 ? 'Nie udało się dodać żadnego uczestnika.' : null,
         ];
+    }
+
+    /**
+     * Dopisuje uczestników zamówienia tylko do listy szkolenia (participants).
+     * Bez konta pnedu.pl, bez e-maila, bez ClickMeeting i bez oznaczenia dostępu PNEDU.
+     *
+     * @return array{success: bool, error?: string, message?: string, http_code: int, added?: int, already_on_list?: int, failed?: int}
+     */
+    public function addAllToCourseRosterOnly(int $formOrderId): array
+    {
+        try {
+            $payload = DB::connection('mysql')->transaction(function () use ($formOrderId) {
+                $order = FormOrder::with('participants')->lockForUpdate()->find($formOrderId);
+                if (! $order) {
+                    return ['success' => false, 'error' => 'Zamówienie nie zostało znalezione.', 'http_code' => 404];
+                }
+
+                $course = Course::query()->find($order->product_id);
+                if (! $course) {
+                    return ['success' => false, 'error' => 'Nie znaleziono szkolenia (kursu) dla product_id tego zamówienia.', 'http_code' => 400];
+                }
+
+                $ops = app(FormOrderOperationalStatusService::class);
+                $targets = $ops->activeOrderParticipants($order);
+                if ($targets->isEmpty()) {
+                    return ['success' => false, 'error' => 'Brak uczestników z adresem e-mail w tym zamówieniu.', 'http_code' => 400];
+                }
+
+                $added = 0;
+                $already = 0;
+                $failed = 0;
+                $errors = [];
+
+                foreach ($targets as $fop) {
+                    $emailRaw = trim((string) ($fop->participant_email ?? ''));
+                    $email = strtolower($emailRaw);
+                    $firstName = trim((string) ($fop->participant_firstname ?? ''));
+                    $lastName = trim((string) ($fop->participant_lastname ?? ''));
+
+                    if ($email === '' || ! str_contains($email, '@') || $firstName === '' || $lastName === '') {
+                        $failed++;
+                        $errors[] = $email !== '' ? $email : ('uczestnik #'.$fop->id);
+
+                        continue;
+                    }
+
+                    $existing = Participant::query()
+                        ->where('course_id', $course->id)
+                        ->where(function ($q) use ($email) {
+                            $q->where('email_normalized', $email)
+                                ->orWhereRaw('LOWER(TRIM(email)) = ?', [$email]);
+                        })
+                        ->first();
+
+                    if ($existing) {
+                        $already++;
+
+                        continue;
+                    }
+
+                    $birthData = $this->copyBirthDataFromPreviousParticipant($email);
+                    $variant = null;
+                    if ($order->course_price_variant_id) {
+                        $variant = CoursePriceVariant::query()
+                            ->where('id', $order->course_price_variant_id)
+                            ->where('course_id', $course->id)
+                            ->first();
+                    }
+                    $accessExpiresAt = app(ParticipantAccessExpiryService::class)
+                        ->resolveAccessExpiresAtForFormOrderProvisioning(
+                            $variant,
+                            $course,
+                            now(),
+                            $order->order_date,
+                            $order->submission_source === FormOrder::SUBMISSION_SOURCE_PNEDU_ORDER_FORM
+                        );
+
+                    Participant::query()->create([
+                        'course_id' => $course->id,
+                        'first_name' => $firstName,
+                        'last_name' => $lastName,
+                        'email' => $emailRaw,
+                        'birth_date' => $birthData['birth_date'],
+                        'birth_place' => $birthData['birth_place'],
+                        'order' => (int) Participant::query()->where('course_id', $course->id)->max('order') + 1,
+                        'access_expires_at' => $accessExpiresAt,
+                        'roster_only' => true,
+                    ]);
+                    $added++;
+                }
+
+                return [
+                    'success' => $added > 0 || ($failed === 0 && $already > 0),
+                    'http_code' => ($added > 0 || ($failed === 0 && $already > 0)) ? 200 : 400,
+                    'added' => $added,
+                    'already_on_list' => $already,
+                    'failed' => $failed,
+                    'message' => $this->rosterOnlyResultMessage($added, $already, $failed),
+                    'error' => ($added === 0 && $already === 0)
+                        ? 'Nie udało się dodać uczestników do listy szkolenia.'
+                        : null,
+                    'failed_labels' => $errors,
+                    'course_id' => (int) $course->id,
+                ];
+            });
+
+            if (($payload['success'] ?? false) && (int) ($payload['added'] ?? 0) > 0) {
+                ActivityLog::logCustom(
+                    'Lista uczestników szkolenia',
+                    'Dodano uczestników zamówienia #'.$formOrderId.' tylko do listy szkolenia, bez konta PNEDU i bez e-maila.',
+                    [
+                        'model_type' => FormOrder::class,
+                        'model_id' => $formOrderId,
+                        'model_name' => 'Zamówienie #'.$formOrderId,
+                        'new_values' => [
+                            'added' => $payload['added'] ?? 0,
+                            'already_on_list' => $payload['already_on_list'] ?? 0,
+                            'course_id' => $payload['course_id'] ?? null,
+                        ],
+                    ]
+                );
+            }
+
+            unset($payload['failed_labels'], $payload['course_id']);
+
+            return $payload;
+        } catch (Throwable $e) {
+            Log::error('FormOrderPneduProvisionService: lista uczestników bez PNEDU', [
+                'form_order_id' => $formOrderId,
+                'exception' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'error' => 'Wystąpił błąd: '.$e->getMessage(),
+                'http_code' => 500,
+            ];
+        }
+    }
+
+    private function rosterOnlyResultMessage(int $added, int $already, int $failed): string
+    {
+        if ($added === 0 && $failed === 0 && $already > 0) {
+            return 'Wszyscy uczestnicy są już na liście szkolenia. Dostęp PNEDU nie został zmieniony.';
+        }
+
+        $parts = [];
+        if ($added > 0) {
+            $who = $added === 1 ? '1 uczestnika' : "{$added} uczestników";
+            $parts[] = "Dodano {$who} tylko do listy uczestników szkolenia (bez e-maila i bez konta na pnedu.pl).";
+        }
+        if ($already > 0) {
+            $parts[] = "Już na liście: {$already}.";
+        }
+        if ($failed > 0) {
+            $parts[] = "Pominięto z powodu braku danych: {$failed}.";
+        }
+
+        return implode(' ', $parts);
     }
 
     private function resolveFormOrderParticipant(FormOrder $order, ?int $formOrderParticipantId): ?FormOrderParticipant

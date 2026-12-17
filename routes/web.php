@@ -365,6 +365,7 @@ Route::middleware(['auth', 'check.user.status'])->group(function () {
             Route::post('/{id}/publigo/reset', [FormOrdersController::class, 'resetPubligoStatus'])->name('publigo.reset');
             Route::post('/{id}/pnedu/provision', [FormOrdersController::class, 'provisionPneduAccess'])->name('pnedu.provision');
             Route::post('/{id}/pnedu/provision-all', [FormOrdersController::class, 'provisionPneduAccessAll'])->name('pnedu.provision-all');
+            Route::post('/{id}/participants/course-list-only', [FormOrdersController::class, 'addParticipantsToCourseListOnly'])->name('participants.course-list-only');
             Route::post('/{id}/product/fulfill', [FormOrdersController::class, 'fulfillProductOrder'])->name('product.fulfill');
             Route::post('/{id}/product/revoke', [FormOrdersController::class, 'revokeProductAccess'])->name('product.revoke');
             Route::get('/{id}/product/access-email-preview', [FormOrdersController::class, 'previewProductAccessEmail'])->name('product.access-email-preview');

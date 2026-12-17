@@ -734,6 +734,7 @@ class FormOrderOperationalStatusService
             SELECT 1 FROM participants p_enr
             WHERE p_enr.deleted_at IS NULL
               AND p_enr.course_id = ({$courseIdSql})
+              AND COALESCE(p_enr.roster_only, 0) = 0
               AND (
                   ({$fopAlias}.participant_id IS NOT NULL AND p_enr.id = {$fopAlias}.participant_id)
                   OR (
@@ -752,7 +753,7 @@ class FormOrderOperationalStatusService
     {
         if ($fop->participant_id !== null) {
             $linked = Participant::query()->find($fop->participant_id);
-            if ($linked && ! $linked->trashed() && (int) $linked->course_id === $courseId) {
+            if ($linked && ! $linked->trashed() && (int) $linked->course_id === $courseId && ! $linked->roster_only) {
                 return true;
             }
         }
@@ -764,6 +765,9 @@ class FormOrderOperationalStatusService
 
         return Participant::query()
             ->where('course_id', $courseId)
+            ->where(function ($q) {
+                $q->where('roster_only', false)->orWhereNull('roster_only');
+            })
             ->where(function ($q) use ($email) {
                 $q->where('email_normalized', $email)
                     ->orWhereRaw('LOWER(TRIM(email)) = ?', [$email]);

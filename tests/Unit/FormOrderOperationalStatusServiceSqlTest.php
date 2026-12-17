@@ -15,6 +15,7 @@ class FormOrderOperationalStatusServiceSqlTest extends TestCase
         $this->assertStringContainsString('fop.participant_id', $sql);
         $this->assertStringContainsString('email_normalized', $sql);
         $this->assertStringContainsString('participants p_enr', $sql);
+        $this->assertStringContainsString('roster_only', $sql);
     }
 
     public function test_resolve_course_id_sql_uses_product_id_and_legacy_id_old(): void

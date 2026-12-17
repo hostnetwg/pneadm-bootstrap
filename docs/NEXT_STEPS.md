@@ -3,6 +3,10 @@
 Data utworzenia/aktualizacji: 2026-12-03
 Status: plan roboczy, do potwierdzenia przez właściciela
 
+## Ostatnio (2026-12-17) — Tylko lista uczestników z zamówienia
+
+Na karcie zamówienia, w ramce uczestników, pod **Dodaj wszystkich naraz** (albo w tym miejscu, gdy przycisku nie ma) jest różowy **Dodaj wszystkich tylko do listy uczestników szkolenia**. Dopisuje osoby do listy szkolenia bez e-maila, bez konta pnedu.pl i bez oznaczenia „dodany do PNEDU”. Zwykłe dodanie do PNEDU zostaje. Migracja: `2026_12_17_140000_add_roster_only_to_participants_table`. Kanon: [FORM_ORDERS_PARTICIPANTS.md](./FORM_ORDERS_PARTICIPANTS.md).
+
 ## Ostatnio (2026-12-03) — E-mail po szkoleniu stacjonarnym
 
 Na karcie sprawy szkolenia zamkniętego, w **Szkolenie (realizacja)**, przy szkoleniu stacjonarnym obok **Przygotuj e-mail z terminem** jest **E-mail po szkoleniu stacjonarnym**. Wstawia do formularza potwierdzenie przeprowadzenia (tytuł, data i godzina rozpoczęcia, imię i nazwisko prowadzącego), prośbę o przekazanie ankiety nauczycielom (tylko gdy na szkoleniu jest aktywna ankieta z adresem) oraz prośbę o listę uczestników do zaświadczeń: imię, nazwisko, data urodzenia i miejsce urodzenia. Po tej prośbie jest pusty wiersz. Przy szkoleniu online tego przycisku nie ma. Status sprawy się nie zmienia. Bez migracji. Kanon: [operations-os/CURRENT.md](./operations-os/CURRENT.md).

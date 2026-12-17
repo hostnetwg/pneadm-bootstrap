@@ -1924,6 +1924,20 @@ class FormOrdersController extends Controller
     }
 
     /**
+     * Dopisuje wszystkich uczestników zamówienia tylko do listy szkolenia.
+     * Bez konta pnedu.pl, bez e-maila i bez oznaczenia dostępu PNEDU.
+     */
+    public function addParticipantsToCourseListOnly(Request $request, int $id)
+    {
+        $result = app(FormOrderPneduProvisionService::class)->addAllToCourseRosterOnly($id);
+
+        $http = (int) ($result['http_code'] ?? 500);
+        unset($result['http_code']);
+
+        return response()->json($result, $http);
+    }
+
+    /**
      * Podgląd e-maila z dostępem PNEDU (krok 3 provisionu) — bez wysyłki.
      */
     public function previewPneduAccessEmail(Request $request, int $id)

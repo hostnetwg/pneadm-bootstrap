@@ -25,6 +25,16 @@ Dla zamówień katalogowych (`order_kind = product`) to samo pole daty ustawia f
 
 Na karcie produktu operator nadaje i wycofuje dostęp per osoba albo wszystkim (jak przy szkoleniach, bez ClickMeeting). Wycofanie czyści enrollment i `pnedu_provisioned_at`; konto `pnedu.users` zostaje. Edycja e-mailu uczestnika w ADM aktualizuje `order_item_recipients` i — gdy dostęp był nadany — sama go wycofuje, żeby można było nadać go na poprawny adres.
 
+## Tylko lista uczestników (bez PNEDU)
+
+Przycisk **Dodaj wszystkich tylko do listy uczestników szkolenia** (`POST /form-orders/{id}/participants/course-list-only`) tworzy wiersze w `participants` z `roster_only = 1`.
+
+Nie robi kroku 1 w części konta, ani kroków 2–3. Nie łączy `form_order_participants.participant_id` i nie ustawia `pnedu_provisioned_at`.
+
+`isParticipantProvisioned` oraz SQL „czy jest na szkoleniu” pomijają `roster_only = 1`, więc zamówienie zostaje do zwykłego dodania do PNEDU. Zwykły provision, gdy znajdzie taki wiersz, używa go ponownie i ustawia `roster_only = 0`.
+
+Osoba, która **już ma** konto na pnedu.pl, po tym dopisaniu widzi szkolenie tak jak każdy inny wiersz na liście uczestników — nowe konto nie powstaje i e-mail nie wychodzi.
+
 ## Liczniki na liście szkoleń
 
 Panel `/courses`, kolumna **U**, pokazuje dwa niezależne liczniki operacyjne dla zamówień FORM danego szkolenia:
