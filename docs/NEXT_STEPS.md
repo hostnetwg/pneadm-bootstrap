@@ -3,6 +3,10 @@
 Data utworzenia/aktualizacji: 2026-12-03
 Status: plan roboczy, do potwierdzenia przez właściciela
 
+## Ostatnio (2026-12-17) — Losowa kolejność ofert rad pedagogicznych
+
+Na [ofertach szkoleń](/training-offers) jest checkbox **kolejność losowa**. Po zaznaczeniu katalog `/szkolenia-rad-pedagogicznych` i blok „Zamów szkolenie dla rady pedagogicznej” na stronie głównej pnedu.pl pokazują oferty losowo. Ręczna kolejność zostaje i wraca po odznaczeniu. Migracja: `2026_12_17_180000_create_training_offer_display_settings_table`. Kanon: [TRAINING_OFFERS.md](./TRAINING_OFFERS.md).
+
 ## Ostatnio (2026-12-17) — Tylko lista uczestników z zamówienia
 
 Na karcie zamówienia, w ramce uczestników, pod **Dodaj wszystkich naraz** (albo w tym miejscu, gdy przycisku nie ma) jest różowy **Dodaj wszystkich tylko do listy uczestników szkolenia**. Dopisuje osoby do listy szkolenia bez e-maila, bez konta pnedu.pl i bez oznaczenia „dodany do PNEDU”. Zwykłe dodanie do PNEDU zostaje. Migracja: `2026_12_17_140000_add_roster_only_to_participants_table`. Kanon: [FORM_ORDERS_PARTICIPANTS.md](./FORM_ORDERS_PARTICIPANTS.md).

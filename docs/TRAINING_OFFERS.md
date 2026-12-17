@@ -73,7 +73,8 @@ Wyróżnianie na stronie głównej (`featured_on_homepage`) i tworzenie `courses
 - `is_active` - status administracyjny oferty.
 - `show_on_pnedu` - publikacja w katalogu ofert na `pnedu.pl`.
 - `featured_on_homepage` - wyróżnienie oferty w sekcji szkoleń rad pedagogicznych na stronie głównej `pnedu.pl`.
-- `sort_order` - kolejność na publicznej liście ofert (katalog `/szkolenia-rad-pedagogicznych` i karuzela na stronie głównej). W ADM na liście `/training-offers` ustawiasz ją przeciąganiem wierszy albo strzałkami (jak przy kursach online); wymaga pustego wyszukiwania i filtra „Wszystkie”. Endpoint: `POST /training-offers/reorder`.
+- `sort_order` - ręczna kolejność na publicznej liście ofert (katalog `/szkolenia-rad-pedagogicznych` i karuzela na stronie głównej). W ADM na liście `/training-offers` ustawiasz ją przeciąganiem wierszy albo strzałkami (jak przy kursach online); wymaga pustego wyszukiwania i filtra „Wszystkie”. Endpoint: `POST /training-offers/reorder`.
+- Checkbox **kolejność losowa** na tej samej liście (`training_offer_display_settings.random_order`, `POST /training-offers/random-order`). Gdy włączony, katalog i blok na stronie głównej ignorują `sort_order` i pokazują oferty losowo. Kolejność jest stała w jednej wizycie, żeby stronicowanie i dociąganie karuzeli nie dublowały kart. Po odznaczeniu wraca ręczna kolejność.
 - `meta_title` - tytuł SEO strony szczegółowej.
 - `meta_description` - opis SEO strony szczegółowej.
 - `internal_notes` - notatki administracyjne niewidoczne publicznie.
@@ -153,7 +154,7 @@ pnedu
 
 Na stronie głównej sekcja „Zamów szkolenie dla rady pedagogicznej”:
 
-- źródło: `TrainingOffer` z `featured_on_homepage` + `publiclyVisible()`, kolejność `sort_order`, `title`;
+- źródło: `TrainingOffer` z `featured_on_homepage` + `publiclyVisible()`, kolejność `sort_order`, `title` — albo losowa, gdy w ADM jest włączona **kolejność losowa**;
 - pierwszy HTML: max **6** kart (`FeaturedHomepageTrainingOffers::INITIAL_LIMIT`);
 - przy kliknięciu „następne” karuzela dociąga kolejne **6** (`BATCH_LIMIT`) przez fragment HTML;
 - widoczność: desktop 3 / tablet 2 / mobile 1 kartę;

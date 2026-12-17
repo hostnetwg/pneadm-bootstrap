@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\TrainingOffer;
+use App\Models\TrainingOfferDisplaySetting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -51,6 +52,7 @@ class TrainingOfferAdminTest extends TestCase
             ->assertSee('Testowa oferta rady pedagogicznej')
             ->assertSee('Strona główna')
             ->assertSee('Kolejność na pnedu.pl')
+            ->assertSee('kolejność losowa')
             ->assertSee('data-offer-id="'.$this->offer->id.'"', false);
 
         $this->actingAs($user)
@@ -237,5 +239,22 @@ class TrainingOfferAdminTest extends TestCase
             'is_paid' => 1,
             'show_on_pnedu' => 0,
         ]);
+    }
+
+    public function test_admin_can_toggle_random_public_order(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+
+        $this->actingAs($user)
+            ->post(route('training-offers.random-order'), ['random_order' => '1'])
+            ->assertRedirect(route('training-offers.index'));
+
+        $this->assertTrue(TrainingOfferDisplaySetting::current()->random_order);
+
+        $this->actingAs($user)
+            ->post(route('training-offers.random-order'), ['random_order' => '0'])
+            ->assertRedirect(route('training-offers.index'));
+
+        $this->assertFalse(TrainingOfferDisplaySetting::current()->fresh()->random_order);
     }
 }

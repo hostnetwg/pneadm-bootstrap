@@ -529,6 +529,8 @@ Route::middleware(['auth', 'check.user.status'])->group(function () {
     Route::get('/powiadomienia/{notification}', [\App\Http\Controllers\TrainerPortalNotificationController::class, 'open'])->whereNumber('notification')->name('trainer-portal.notifications.open');
     Route::post('training-offers/reorder', [TrainingOfferController::class, 'reorder'])
         ->name('training-offers.reorder');
+    Route::post('training-offers/random-order', [TrainingOfferController::class, 'updateRandomOrder'])
+        ->name('training-offers.random-order');
     Route::resource('training-offers', TrainingOfferController::class);
     Route::get('/training-offers/{training_offer}/create-course', [CoursesController::class, 'createFromTrainingOffer'])
         ->name('training-offers.create-course');

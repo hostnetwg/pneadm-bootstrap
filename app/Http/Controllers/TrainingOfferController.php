@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Instructor;
 use App\Models\TrainingOffer;
+use App\Models\TrainingOfferDisplaySetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -39,7 +40,22 @@ class TrainingOfferController extends Controller
             ? $query->get()
             : $query->paginate(20)->withQueryString();
 
-        return view('training-offers.index', compact('offers', 'search', 'visibility', 'canReorder'));
+        $randomOrder = TrainingOfferDisplaySetting::current()->random_order;
+
+        return view('training-offers.index', compact('offers', 'search', 'visibility', 'canReorder', 'randomOrder'));
+    }
+
+    public function updateRandomOrder(Request $request): RedirectResponse
+    {
+        $setting = TrainingOfferDisplaySetting::current();
+        $setting->random_order = $request->boolean('random_order');
+        $setting->save();
+
+        return redirect()
+            ->route('training-offers.index')
+            ->with('success', $setting->random_order
+                ? 'Oferty na pnedu.pl są pokazywane w losowej kolejności.'
+                : 'Oferty na pnedu.pl wracają do ręcznej kolejności.');
     }
 
     public function reorder(Request $request): JsonResponse

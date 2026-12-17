@@ -16,6 +16,22 @@
                 <div class="alert alert-success">{{ session('success') }}</div>
             @endif
 
+            <form method="POST" action="{{ route('training-offers.random-order') }}" class="card mb-3">
+                <div class="card-body py-3">
+                    @csrf
+                    <input type="hidden" name="random_order" value="0">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" name="random_order" id="random_order" value="1"
+                               @checked($randomOrder) onchange="this.form.submit()">
+                        <label class="form-check-label" for="random_order">kolejność losowa</label>
+                    </div>
+                    <p class="form-text mb-0">
+                        Gdy zaznaczone, katalog rad pedagogicznych i blok „Zamów szkolenie dla rady pedagogicznej” na stronie głównej pokazują oferty losowo.
+                        Ręczna kolejność zostaje zapisana i wraca po odznaczeniu.
+                    </p>
+                </div>
+            </form>
+
             <div class="card mb-4">
                 <div class="card-body">
                     <form method="GET" action="{{ route('training-offers.index') }}" class="row g-3 align-items-end">
@@ -48,7 +64,11 @@
                     <p class="mb-2">
                         <i class="bi bi-arrows-move text-primary"></i>
                         <strong>Kolejność na pnedu.pl:</strong> przeciągnij wiersze albo użyj strzałek.
-                        Ta sama kolejność obowiązuje w katalogu /szkolenia-rad-pedagogicznych i w karuzeli na stronie głównej.
+                        @if($randomOrder)
+                            Przy włączonej kolejności losowej ta lista nie zmienia tego, co widać na pnedu.pl.
+                        @else
+                            Ta sama kolejność obowiązuje w katalogu /szkolenia-rad-pedagogicznych i w karuzeli na stronie głównej.
+                        @endif
                     </p>
                     <div id="training-offers-reorder-toast"
                          class="alert alert-success alert-dismissible fade show d-none mb-0 py-2"
