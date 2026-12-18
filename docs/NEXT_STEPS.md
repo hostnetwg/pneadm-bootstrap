@@ -5,7 +5,7 @@ Status: plan roboczy, do potwierdzenia przez właściciela
 
 ## Ostatnio (2026-12-18) — Utwórz wydarzenie ClickMeeting z edycji szkolenia
 
-Na `/courses/{id}/edit`, gdy szkolenie jest online i nie ma ID ClickMeeting, jest **Utwórz wydarzenie w ClickMeeting**. Tworzy pokój z zapisanym tytułem, terminem i prowadzącym, zapisuje ID oraz linki, wysyła prowadzącemu zaproszenie. Zamknięte: dostęp „Dla wszystkich”. Otwarte: tokeny. Bez migracji. Kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md).
+Na `/courses/{id}/edit`, gdy szkolenie jest online i nie ma ID ClickMeeting, jest **Utwórz wydarzenie w ClickMeeting**. Tworzy pokój z zapisanym tytułem, terminem i prowadzącym, zapisuje ID oraz linki, wysyła prowadzącemu zaproszenie. Zamknięte: dostęp „Dla wszystkich” i nazwa `RP: temat [prowadzący]`. Otwarte: tokeny i `temat [prowadzący]`. Przy limicie 100 znaków skraca się temat. Bez migracji. Kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md).
 
 ## Ostatnio (2026-12-17) — Losowa kolejność ofert rad pedagogicznych
 

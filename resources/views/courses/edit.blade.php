@@ -959,7 +959,7 @@ window.onload = toggleCourseFields;
             <div class="modal-body">
                 <p class="mb-2">Powstanie pokój z zapisanym tytułem, datą i godziną tego szkolenia.</p>
                 <ul class="mb-2">
-                    <li>Tytuł: <strong>{{ $course->title }}</strong></li>
+                    <li>Nazwa w ClickMeeting: <strong>{{ app(\App\Services\ClickMeetingCourseCreateService::class)->conferenceName($course) }}</strong></li>
                     <li>Start: <strong>{{ optional($course->start_date)->format('d.m.Y H:i') ?: 'brak' }}</strong></li>
                     <li>Prowadzący: <strong>{{ $course->instructor?->full_title_name ?: 'brak — najpierw zapisz prowadzącego' }}</strong></li>
                     <li>Dostęp: <strong>{{ $course->category === 'closed' ? 'Dla wszystkich' : 'Tokeny' }}</strong></li>

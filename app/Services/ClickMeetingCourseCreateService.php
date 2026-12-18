@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Log;
 
 class ClickMeetingCourseCreateService
 {
+    /** ClickMeeting pokazuje nazwę pokoju uczestnikom; dłuższe tytuły i tak bywają ucinane. */
+    public const NAME_MAX_LENGTH = 100;
+
     public function __construct(
         private readonly ClickMeetingService $clickMeeting,
         private readonly ClickMeetingCourseRoomUrlSyncService $roomUrlSync,
@@ -82,7 +85,12 @@ class ClickMeetingCourseCreateService
             ? ClickMeetingService::ACCESS_TYPE_OPEN
             : ClickMeetingService::ACCESS_TYPE_TOKEN;
 
-        $created = $this->clickMeeting->createConference($title, $startsAt, $duration, $accessType);
+        $created = $this->clickMeeting->createConference(
+            $this->conferenceName($course),
+            $startsAt,
+            $duration,
+            $accessType,
+        );
         if (! ($created['success'] ?? false)) {
             return [
                 'success' => false,
@@ -164,6 +172,39 @@ class ClickMeetingCourseCreateService
         }
 
         return $result;
+    }
+
+    public function conferenceName(Course $course): string
+    {
+        $course->loadMissing('instructor');
+
+        $topic = trim((string) $course->title);
+        $prefix = $course->category === 'closed' ? 'RP: ' : '';
+        $instructor = trim((string) ($course->instructor?->full_title_name ?? ''));
+        $suffix = $instructor !== '' ? ' ['.$instructor.']' : '';
+
+        $reserved = mb_strlen($prefix.$suffix);
+        $topicBudget = self::NAME_MAX_LENGTH - $reserved;
+        if ($topicBudget < 1) {
+            return trim($prefix.$suffix);
+        }
+
+        if (mb_strlen($topic) > $topicBudget) {
+            $topic = $this->shortenTopic($topic, $topicBudget);
+        }
+
+        return trim($prefix.$topic.$suffix);
+    }
+
+    private function shortenTopic(string $topic, int $maxLength): string
+    {
+        $cut = rtrim(mb_substr($topic, 0, $maxLength));
+        $space = mb_strrpos($cut, ' ');
+        if ($space !== false && $space >= (int) floor($maxLength * 0.5)) {
+            $cut = mb_substr($cut, 0, $space);
+        }
+
+        return rtrim($cut, " \t,.;:-");
     }
 
     private function durationLabel(Carbon $start, Carbon $end): string

@@ -85,7 +85,7 @@ class ClickMeetingCourseCreateTest extends TestCase
             return $request->url() === 'https://api.clickmeeting.com/v1/conferences'
                 && $request->method() === 'POST'
                 && (string) $request['access_type'] === '1'
-                && $request['name'] === 'Szkolenie bez pokoju';
+                && $request['name'] === 'RP: Szkolenie bez pokoju [mgr Anna Nowak]';
         });
         Http::assertSent(function ($request) use ($instructor) {
             return str_contains($request->url(), '/invitation/email/pl')
@@ -110,8 +110,24 @@ class ClickMeetingCourseCreateTest extends TestCase
         Http::assertSent(function ($request) {
             return $request->url() === 'https://api.clickmeeting.com/v1/conferences'
                 && $request->method() === 'POST'
-                && (string) $request['access_type'] === '3';
+                && (string) $request['access_type'] === '3'
+                && $request['name'] === 'Szkolenie bez pokoju [mgr Anna Nowak]';
         });
+    }
+
+    public function test_conference_name_shortens_topic_and_keeps_instructor(): void
+    {
+        $instructor = $this->makeInstructor();
+        $course = $this->makeOnlineCourse('closed', $instructor->id);
+        $course->title = trim(str_repeat('Bardzo długi temat szkolenia rady pedagogicznej ', 5));
+        $course->save();
+
+        $name = app(\App\Services\ClickMeetingCourseCreateService::class)->conferenceName($course->fresh(['instructor']));
+
+        $this->assertLessThanOrEqual(100, mb_strlen($name));
+        $this->assertStringStartsWith('RP: ', $name);
+        $this->assertStringEndsWith(' [mgr Anna Nowak]', $name);
+        $this->assertStringNotContainsString($course->title, $name);
     }
 
     public function test_create_requires_instructor_and_does_not_call_api(): void

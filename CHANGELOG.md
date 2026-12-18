@@ -7,6 +7,7 @@ Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1
 Na [edycji szkolenia](/courses) online, gdy nie ma jeszcze ID ClickMeeting, jest **Utwórz wydarzenie w ClickMeeting**. Powstaje pokój z zapisanym tytułem, terminem i prowadzącym. Panel zapisuje ID oraz linki i ClickMeeting wysyła prowadzącemu zaproszenie. Szkolenie zamknięte dostaje dostęp „Dla wszystkich”, otwarte — tokeny. Zwykły zapis szkolenia pokoju nie tworzy.
 
 - Kanon: [CLICKMEETING_TRAININGS.md](docs/CLICKMEETING_TRAININGS.md)
+- **Hotfix 2026-12-18:** nazwa pokoju kończy się prowadzącym w nawiasach kwadratowych, z tytułem jeśli jest w kartotece. Szkolenie zamknięte zaczyna się od `RP: `. Gdy nazwa jest za długa, skraca się temat, a prowadzący zostaje w całości.
 
 ## 1.8 — 2026-12-01
 

@@ -18,6 +18,8 @@ Przycisk jest na `/courses/{id}/edit`, pod polem **ID wydarzenia ClickMeeting**,
 
 `POST /v1/conferences`: `room_type=webinar`, `permanent_room=0`, `timezone=Europe/Warsaw`, czas trwania z różnicy dat (`H:MM`). Szkolenie **zamknięte** dostaje `access_type=1` (Dla wszystkich), **otwarte** — `access_type=3` (Tokeny).
 
+Nazwa pokoju: przy zamkniętym na początku `RP: `, potem temat, na końcu w nawiasach kwadratowych prowadzący z tytułem, jeśli jest w kartotece (`RP: Mobbing… [dr Roman Lorens]`). Otwarte bez `RP:`. Limit 100 znaków: skraca się temat, prowadzący zostaje w całości. Tytuł szkolenia w ADM się nie zmienia.
+
 Po sukcesie panel zapisuje `clickmeeting_event_id`, `platform=ClickMeeting`, `meeting_link` i `presenter_meeting_link`, dociąga pokój z `GET /conferences/{id}`, ustawia stronę podziękowania i wysyła prowadzącemu zaproszenie `role=presenter` na e-mail z kartoteki. Brak prowadzącego, e-maila albo daty końca zatrzymuje akcję przed wywołaniem API. Błąd utworzenia nie zapisuje ID. Gdy pokój powstanie, a zaproszenie albo linki padną, ID zostaje i operator widzi ostrzeżenie.
 
 Zwykły zapis szkolenia nie tworzy pokoju.
