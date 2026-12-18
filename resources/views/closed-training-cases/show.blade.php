@@ -521,10 +521,15 @@
                                             'share_contacts',
                                             is_array($emailDraft ?? null) && ! empty($emailDraft['share_contacts']) ? '1' : ''
                                         ) === '1';
+                                        $proposalIncludeCaseMessage = (string) old(
+                                            'include_case_message',
+                                            is_array($emailDraft ?? null) && ! empty($emailDraft['include_case_message']) ? '1' : ''
+                                        ) === '1';
                                     @endphp
                                     <form method="POST" action="{{ route('closed-training-cases.email.prepare-school-proposal', $case) }}" class="mb-2">
                                         @csrf
                                         <input type="hidden" name="share_contacts" value="{{ $proposalShareOn ? '1' : '0' }}" data-share-sync>
+                                        <input type="hidden" name="include_case_message" value="{{ $proposalIncludeCaseMessage ? '1' : '0' }}" data-include-case-message-sync>
                                         <button type="submit" class="btn btn-success">
                                             <i class="bi bi-envelope me-1" aria-hidden="true"></i>Przygotuj propozycję dla szkoły
                                         </button>
@@ -886,6 +891,10 @@
                             'share_contacts',
                             is_array($emailDraft) && ! empty($emailDraft['share_contacts']) ? '1' : ''
                         ) === '1';
+                        $oldIncludeCaseMessage = (string) old(
+                            'include_case_message',
+                            is_array($emailDraft) && ! empty($emailDraft['include_case_message']) ? '1' : ''
+                        ) === '1';
                         $oldNotifyInstructor = (string) old('notify_instructor', '') === '1';
                         $canShowEmailForm = $case->hasAnyContactEmail() || $canEmailInstructor;
                     @endphp
@@ -899,6 +908,7 @@
                                             <form method="POST" action="{{ route('closed-training-cases.email.prepare-school-proposal', $case) }}" class="d-inline">
                                                 @csrf
                                                 <input type="hidden" name="share_contacts" value="{{ $oldShareContacts ? '1' : '0' }}" data-share-sync>
+                                                <input type="hidden" name="include_case_message" value="{{ $oldIncludeCaseMessage ? '1' : '0' }}" data-include-case-message-sync>
                                                 <button type="submit" class="btn btn-outline-secondary btn-sm">Przygotuj propozycję dla szkoły</button>
                                             </form>
                                         @endif
@@ -979,6 +989,15 @@
                                             </label>
                                             <div class="form-text">Ułatwia ustalenie terminu, ale strony mogą dogadać się poza PNE. Ceny i tak nie wysyłamy trenerowi.</div>
                                         </div>
+                                        @if($case->hasAnyContactEmail())
+                                            <div class="form-check mb-3">
+                                                <input class="form-check-input" type="checkbox" name="include_case_message" id="include_case_message" value="1" @checked($oldIncludeCaseMessage)>
+                                                <label class="form-check-label" for="include_case_message">
+                                                    Dołącz opis sprawy do propozycji dla szkoły
+                                                </label>
+                                                <div class="form-text">Domyślnie wyłączone. Zaznacz przed przygotowaniem propozycji, żeby wstawić treść z pola „Opis sprawy”.</div>
+                                            </div>
+                                        @endif
                                     @endunless
 
                                     @if($emailIntent === 'thank_you')
@@ -1706,6 +1725,13 @@
                     input.value = on ? '1' : '0';
                 });
             }
+            const includeCaseMessage = document.getElementById('include_case_message');
+            function syncIncludeCaseMessageHiddenFields() {
+                const on = !!(includeCaseMessage && includeCaseMessage.checked);
+                document.querySelectorAll('[data-include-case-message-sync]').forEach(function (input) {
+                    input.value = on ? '1' : '0';
+                });
+            }
             if (instructorBriefSubject) {
                 instructorBriefSubject.addEventListener('input', function () {
                     if (!applyingBrief) {
@@ -1721,6 +1747,10 @@
                     }
                 });
                 syncShareHiddenFields();
+            }
+            if (includeCaseMessage) {
+                includeCaseMessage.addEventListener('change', syncIncludeCaseMessageHiddenFields);
+                syncIncludeCaseMessageHiddenFields();
             }
 
             function readEventBody(button) {

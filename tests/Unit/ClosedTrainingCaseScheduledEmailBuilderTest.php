@@ -153,5 +153,12 @@ class ClosedTrainingCaseScheduledEmailBuilderTest extends TestCase
         $this->assertStringNotContainsString('Najbliższy możliwy termin', $draft['html']);
         $this->assertStringContainsString('https://pnedu.pl/szkolenia-rad-pedagogicznych/odpowiedzialnosc-prawna-nauczyciela', $draft['html']);
         $this->assertStringNotContainsString('500 100 200', $draft['html']);
+        $this->assertStringNotContainsString('Prosimy o ofertę.', $draft['html']);
+
+        $withMessage = app(ClosedTrainingCaseCoordinationEmailBuilder::class)
+            ->buildSchoolProposal($case, false, true);
+
+        $this->assertTrue($withMessage['ok']);
+        $this->assertStringContainsString('Prosimy o ofertę.', $withMessage['html']);
     }
 }

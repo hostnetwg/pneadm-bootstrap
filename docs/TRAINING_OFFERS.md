@@ -45,7 +45,7 @@ Formularz zapytania:
 
 - działa tylko dla ofert aktywnych i opublikowanych na `pnedu`,
 - zapisuje sprawę szkolenia zamkniętego w `pneadm` (`closed_training_cases`) i dopiero potem wysyła e-mail jako powiadomienie. Temat sprawy to wpis z formularza ogólnego albo tytuł oferty z chwili zapytania, osobno od treści wiadomości. Wymagany jest rodzaj placówki, a nazwa szkoły zostaje opcjonalna,
-- obsługa jest na liście i karcie w ADM: `Szkolenia → Sprawy szkoleń zamkniętych` (WWW strony szkoły, podgląd wiadomości, ręczne powiązanie ze szkoleniem); przy **ręcznym tworzeniu** sprawy oraz przy edycji zapytania można wybrać ofertę z katalogu (jak na `/szkolenia-rad-pedagogicznych`); na create jest też cena dla szkoły (brutto) i checkbox **Potwierdzone ze szkołą** — trafiają do ustaleń sprawy,
+- obsługa jest na liście i karcie w ADM: `Szkolenia → Sprawy szkoleń zamkniętych` (WWW strony szkoły, podgląd wiadomości, ręczne powiązanie ze szkoleniem); przy **ręcznym tworzeniu** sprawy oraz przy edycji zapytania można wybrać ofertę z katalogu (jak na `/szkolenia-rad-pedagogicznych`); na create jest też cena dla szkoły (brutto) i checkbox **Potwierdzone ze szkołą** — trafiają do ustaleń sprawy; opcjonalna **Notatka** idzie do historii sprawy w ADM i nie trafia do panelu trenera,
 - nie tworzy rekordu `courses` automatycznie — operator może utworzyć lub powiązać szkolenie z karty sprawy.
 
 Kanon sprawy: [operations-os/CURRENT.md](./operations-os/CURRENT.md).

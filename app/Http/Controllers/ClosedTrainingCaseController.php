@@ -192,6 +192,7 @@ class ClosedTrainingCaseController extends Controller
             'client_price' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'client_price_confirmed' => ['nullable', 'boolean'],
             'message' => 'required|string|max:3000',
+            'internal_note' => 'nullable|string|max:3000',
             'inquired_at' => 'required|date',
             'assignee_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
             'next_action' => 'nullable|string|max:1000',
@@ -208,6 +209,7 @@ class ClosedTrainingCaseController extends Controller
             'training_offer_id.exists' => 'Wybierz ofertę z katalogu.',
             'client_price.numeric' => 'Cena dla szkoły musi być liczbą.',
             'message.required' => 'Opisz, czego dotyczy sprawa.',
+            'internal_note.max' => 'Notatka może mieć najwyżej 3000 znaków.',
             'inquired_at.required' => 'Podaj datę pierwszego zapytania.',
             'inquired_at.date' => 'Podaj poprawną datę pierwszego zapytania.',
         ]);
@@ -261,6 +263,13 @@ class ClosedTrainingCaseController extends Controller
         ]);
 
         $this->cases->recordCreated($case, $request->user(), 'Sprawa wpisana ręcznie w panelu.');
+
+        $internalNote = $this->blankToNull($data['internal_note'] ?? null);
+        if ($internalNote !== null) {
+            $this->cases->addNote($case, $request->user(), [
+                'body' => $internalNote,
+            ]);
+        }
 
         return redirect()
             ->route('closed-training-cases.show', $case)
@@ -826,7 +835,12 @@ class ClosedTrainingCaseController extends Controller
         }
 
         $share = $request->boolean('share_contacts');
-        $draft = $this->coordinationEmailBuilder->buildSchoolProposal($closedTrainingCase, $share);
+        $includeCaseMessage = $request->boolean('include_case_message');
+        $draft = $this->coordinationEmailBuilder->buildSchoolProposal(
+            $closedTrainingCase,
+            $share,
+            $includeCaseMessage,
+        );
 
         return redirect()
             ->route('closed-training-cases.show', $closedTrainingCase)
@@ -838,6 +852,7 @@ class ClosedTrainingCaseController extends Controller
                 'intent' => 'general',
                 'send_mode' => 'school',
                 'share_contacts' => $share,
+                'include_case_message' => $includeCaseMessage,
             ]);
     }
 

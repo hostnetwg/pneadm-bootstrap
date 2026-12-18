@@ -55,6 +55,10 @@ Na karcie projektu, pod etapami, jest **Prompty systemowe do API**. Po rozwinię
 
 Na karcie sprawy tytuł da się poprawić w nagłówku i w **Temat szkolenia**. Kod `[SZ-numer]` jest obok pola i nie jest edytowalny. Wpisanie go w tytuł jest przy zapisie obcinane.
 
+## Ostatnio (2026-12-18) — Opis sprawy w propozycji tylko po checkboxie
+
+**Przygotuj propozycję dla szkoły** nie wstawia już automatycznie treści z pola **Opis sprawy**. Checkbox **Dołącz opis sprawy do propozycji dla szkoły** (domyślnie wyłączony) trzeba zaznaczyć przed przygotowaniem maila. Bio prowadzącego nadal wchodzi do treści, gdy jest w kartotece.
+
 ## Ostatnio (2026-11-03) — Propozycja dla szkoły bez daty
 
 Przycisk **Przygotuj propozycję dla szkoły** (tylko zanim sprawa ma szkolenie) wstawia tytuł, formę, cenę, czas trwania do uzupełnienia i prowadzącego. Termin pojawia się w mailu tylko wtedy, gdy jest wpisany na sprawie. Ten sam przycisk jest też nad **Zapisz ustalenia** (zielony, z kopertą). Osobnej treści oferty nie ma.

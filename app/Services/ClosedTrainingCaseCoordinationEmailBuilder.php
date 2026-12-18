@@ -91,8 +91,11 @@ class ClosedTrainingCaseCoordinationEmailBuilder
      *
      * @return array{ok: true, subject: string, html: string}|array{ok: false, error: string}
      */
-    public function buildSchoolProposal(ClosedTrainingCase $case, bool $shareInstructorContact): array
-    {
+    public function buildSchoolProposal(
+        ClosedTrainingCase $case,
+        bool $shareInstructorContact,
+        bool $includeCaseMessage = false,
+    ): array {
         $case->loadMissing(['trainingOffer.instructor', 'instructor']);
 
         $title = $this->proposalTitle($case);
@@ -136,9 +139,11 @@ class ClosedTrainingCaseCoordinationEmailBuilder
             $html .= '<p>Opis szkolenia: <a href="'.$this->e($offerUrl).'">'.$this->e($offerUrl).'</a></p>';
         }
 
-        $original = trim(strip_tags((string) $case->message));
-        if ($original !== '') {
-            $html .= '<hr><p><em>'.$this->e($original).'</em></p><hr>';
+        if ($includeCaseMessage) {
+            $original = trim(strip_tags((string) $case->message));
+            if ($original !== '') {
+                $html .= '<hr><p><em>'.$this->e($original).'</em></p><hr>';
+            }
         }
 
         $html .= ClosedTrainingCase::defaultSchoolEmailBodyHtml();

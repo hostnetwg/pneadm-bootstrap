@@ -787,7 +787,9 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertOk()
             ->assertSee('Oferta z katalogu na create', false)
             ->assertSee('name="client_price"', false)
-            ->assertSee('Potwierdzone ze szkołą', false);
+            ->assertSee('Potwierdzone ze szkołą', false)
+            ->assertSee('name="internal_note"', false)
+            ->assertSee('Nie pokazuje się w panelu trenera', false);
 
         $this->actingAs($user)
             ->post(route('closed-training-cases.store'), [
@@ -799,6 +801,7 @@ class ClosedTrainingCaseTest extends TestCase
                 'client_price' => '2500.5',
                 'client_price_confirmed' => '1',
                 'message' => 'Telefon o ofertę z katalogu.',
+                'internal_note' => 'Notatka tylko dla PNE, nie dla trenera.',
                 'inquired_at' => '2026-10-15T10:00',
             ])
             ->assertRedirect();
@@ -811,6 +814,9 @@ class ClosedTrainingCaseTest extends TestCase
         $this->assertSame('Temat ręczny przy ofercie', $case->topic);
         $this->assertSame('2500.50', (string) $case->client_price);
         $this->assertNotNull($case->client_price_confirmed_at);
+        $this->assertSame('Telefon o ofertę z katalogu.', $case->message);
+        $note = $case->events()->where('event_type', ClosedTrainingCaseEvent::TYPE_NOTE)->where('body', 'Notatka tylko dla PNE, nie dla trenera.')->first();
+        $this->assertNotNull($note);
 
         $this->actingAs($user)
             ->post(route('closed-training-cases.store'), [
@@ -1458,6 +1464,46 @@ class ClosedTrainingCaseTest extends TestCase
             'action="'.route('closed-training-cases.email.prepare-school-proposal', $case).'"',
             substr($html, 0, $saveButton)
         );
+        $this->assertStringContainsString('Dołącz opis sprawy do propozycji dla szkoły', $html);
+        $this->assertStringContainsString('id="include_case_message"', $html);
+        $this->assertDoesNotMatchRegularExpression(
+            '/id="include_case_message"[^>]*\bchecked\b/',
+            $html
+        );
+    }
+
+    public function test_school_proposal_omits_case_message_unless_checkbox_is_on(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $case = $this->makeCase([
+            'topic' => 'Mobbing w placówce',
+            'contact_email' => 'szkola@example.com',
+            'message' => 'Unikalny opis sprawy do propozycji.',
+            'preferred_format' => ClosedTrainingCase::FORMAT_ONLINE,
+            'client_price' => 3000,
+        ]);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.prepare-school-proposal', $case))
+            ->assertRedirect(route('closed-training-cases.show', $case).'#closed-training-case-email')
+            ->assertSessionHas('email_draft');
+
+        $without = session('email_draft');
+        $this->assertIsArray($without);
+        $this->assertStringNotContainsString('Unikalny opis sprawy do propozycji.', $without['body']);
+        $this->assertFalse((bool) ($without['include_case_message'] ?? false));
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.email.prepare-school-proposal', $case), [
+                'include_case_message' => '1',
+            ])
+            ->assertRedirect(route('closed-training-cases.show', $case).'#closed-training-case-email')
+            ->assertSessionHas('email_draft');
+
+        $with = session('email_draft');
+        $this->assertIsArray($with);
+        $this->assertStringContainsString('Unikalny opis sprawy do propozycji.', $with['body']);
+        $this->assertTrue((bool) ($with['include_case_message'] ?? false));
     }
 
     public function test_scheduled_onsite_notice_does_not_require_meeting_link(): void

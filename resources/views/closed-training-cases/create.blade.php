@@ -154,7 +154,15 @@
                     <div class="mb-3">
                         <label for="message" class="form-label">Opis sprawy <span class="text-danger">*</span></label>
                         <textarea name="message" id="message" rows="5" class="form-control @error('message') is-invalid @enderror" required>{{ old('message') }}</textarea>
+                        <div class="form-text">Treść zapytania — może trafić do panelu trenera przy udostępnieniu sprawy.</div>
                         @error('message')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="internal_note" class="form-label">Notatka</label>
+                        <textarea name="internal_note" id="internal_note" rows="3" maxlength="3000" class="form-control @error('internal_note') is-invalid @enderror" placeholder="Wewnętrzna notatka dla PNE.">{{ old('internal_note') }}</textarea>
+                        <div class="form-text">Tylko w historii sprawy w ADM. Nie pokazuje się w panelu trenera na pnedu.pl.</div>
+                        @error('internal_note')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-3">
