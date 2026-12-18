@@ -875,6 +875,9 @@ nowoczesna-edukacja.pl </div>
                                         })->all();
                                         $invoiceParticipantsCsv = implode(', ', $invoiceParticipantLabels);
                                         $invoiceParticipantsPrefix = $invoiceParticipantRowsCount > 1 ? 'UCZESTNICY:' : 'UCZESTNIK:';
+                                        $invoiceIsClosedTraining = ($zamowienie->course?->category ?? null) === 'closed';
+                                        // Zamknięte: domyślnie bez UCZESTNIKÓW w uwagach. Otwarte: domyślnie zaznaczone.
+                                        $invoiceParticipantsDefaultChecked = $invoiceParticipantRowsCount > 0 && ! $invoiceIsClosedTraining;
                                     @endphp
                                     <div class="mb-2">
                                         <label for="invoice_api_remarks" class="form-label small mb-1">
@@ -892,7 +895,10 @@ nowoczesna-edukacja.pl </div>
                                                    id="ifirma_include_participant_in_remarks"
                                                    data-participants-prefix="{{ $invoiceParticipantsPrefix }}"
                                                    data-participants-names="{{ $invoiceParticipantsCsv }}"
-                                                   {{ $invoiceParticipantRowsCount === 0 ? 'disabled' : 'checked' }}>
+                                                   data-closed-training="{{ $invoiceIsClosedTraining ? '1' : '0' }}"
+                                                   data-default-checked="{{ $invoiceParticipantsDefaultChecked ? '1' : '0' }}"
+                                                   @disabled($invoiceParticipantRowsCount === 0)
+                                                   @checked($invoiceParticipantsDefaultChecked)>
                                             <label class="form-check-label small" for="ifirma_include_participant_in_remarks">
                                                 Dodaj w uwagach faktury <strong>UCZESTNIKÓW</strong>
                                                 @if($invoiceParticipantRowsCount > 0)
@@ -4305,17 +4311,27 @@ nowoczesna-edukacja.pl `;
                 });
             });
 
-            // Checkbox „Dodaj w uwagach faktury UCZESTNIKÓW” — domyślnie zaznaczony, potem ostatni stan admina
+            // Checkbox „Dodaj w uwagach faktury UCZESTNIKÓW”:
+            // — szkolenie zamknięte: zawsze start odznaczony (nie zapisuje preferencji, żeby nie psuć otwartych)
+            // — szkolenie otwarte: domyślnie zaznaczony, potem ostatni stan admina
             if (participantRemarksCheckbox && !participantRemarksCheckbox.disabled) {
-                var savedParticipantRemarks = preferences[PARTICIPANT_REMARKS_KEY];
-                participantRemarksCheckbox.checked = savedParticipantRemarks === undefined
-                    ? true
-                    : !!savedParticipantRemarks;
+                var isClosedTraining = participantRemarksCheckbox.dataset.closedTraining === '1';
+                var defaultParticipantRemarks = participantRemarksCheckbox.dataset.defaultChecked === '1';
+                if (isClosedTraining) {
+                    participantRemarksCheckbox.checked = false;
+                } else {
+                    var savedParticipantRemarks = preferences[PARTICIPANT_REMARKS_KEY];
+                    participantRemarksCheckbox.checked = savedParticipantRemarks === undefined
+                        ? defaultParticipantRemarks
+                        : !!savedParticipantRemarks;
+                }
                 applyParticipantInRemarks();
 
                 participantRemarksCheckbox.addEventListener('change', function () {
                     applyParticipantInRemarks();
-                    savePreference(PARTICIPANT_REMARKS_KEY, this.checked);
+                    if (!isClosedTraining) {
+                        savePreference(PARTICIPANT_REMARKS_KEY, this.checked);
+                    }
                 });
             } else if (participantRemarksCheckbox) {
                 participantRemarksCheckbox.addEventListener('change', applyParticipantInRemarks);

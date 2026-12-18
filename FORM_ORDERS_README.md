@@ -210,7 +210,8 @@ Czerwony przycisk na stronie szczegółów zamówienia (`/form-orders/{id}`) umo
 
 ### Checkbox "Dodaj w uwagach faktury UCZESTNIKÓW"
 
-- Domyślnie **zaznaczony** przy pierwszym wejściu; ostatni stan zapamiętywany per operator (`ifirma_include_participant_in_remarks`).
+- Szkolenie **otwarte**: domyślnie **zaznaczony** przy pierwszym wejściu; ostatni stan zapamiętywany per operator (`ifirma_include_participant_in_remarks`).
+- Szkolenie **zamknięte** (`courses.category = closed`): domyślnie **odznaczony**; stan nie zapisuje się w preferencjach (żeby nie nadpisywać zachowania przy zamówieniach otwartych).
 
 ### Flow działania
 
