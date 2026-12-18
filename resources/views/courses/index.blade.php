@@ -42,6 +42,22 @@
         .table > tbody > tr.course-row-inactive .btn {
             filter: none;
         }
+
+        .course-index-missing-price-variants {
+            font-weight: 600;
+            animation: course-index-missing-price-blink 1s step-end infinite;
+        }
+
+        @keyframes course-index-missing-price-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .course-index-missing-price-variants {
+                animation: none;
+            }
+        }
     </style>
 
     <div class="py-3">

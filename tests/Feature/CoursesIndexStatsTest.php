@@ -138,6 +138,39 @@ class CoursesIndexStatsTest extends TestCase
         $response->assertSee('Nieaktywne');
     }
 
+    public function test_paid_course_without_active_price_variant_blinks_missing_price_notice(): void
+    {
+        $user = $this->actingOperator();
+        $this->createCourse([
+            'title' => 'UNIQ-PAID-NO-PRICE-VARIANT',
+            'is_paid' => true,
+        ]);
+        $this->createCourse([
+            'title' => 'UNIQ-FREE-NO-PRICE-VARIANT',
+            'is_paid' => false,
+        ]);
+
+        $paid = $this->actingAs($user)
+            ->get(route('courses.index', [
+                'date_filter' => 'upcoming',
+                'search' => 'UNIQ-PAID-NO-PRICE-VARIANT',
+            ]));
+
+        $paid->assertOk();
+        $paid->assertSee('brak aktywnych wariantów cen', false);
+        $paid->assertSee('course-index-missing-price-variants', false);
+        $paid->assertSee('course-index-missing-price-blink', false);
+
+        $free = $this->actingAs($user)
+            ->get(route('courses.index', [
+                'date_filter' => 'upcoming',
+                'search' => 'UNIQ-FREE-NO-PRICE-VARIANT',
+            ]));
+
+        $free->assertOk();
+        $free->assertDontSee('brak aktywnych wariantów cen', false);
+    }
+
     public function test_active_upcoming_course_row_does_not_use_inactive_class(): void
     {
         $user = $this->actingOperator();

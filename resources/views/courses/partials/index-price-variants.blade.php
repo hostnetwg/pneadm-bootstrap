@@ -23,5 +23,5 @@
         @endforeach
     </div>
 @elseif ($course->is_paid)
-    <div class="small text-danger mt-1 opacity-75">brak aktywnych wariantów cen</div>
+    <div class="course-index-missing-price-variants small text-danger mt-1">brak aktywnych wariantów cen</div>
 @endif
