@@ -105,6 +105,12 @@ class ClosedTrainingCaseTest extends TestCase
         $user = User::factory()->create(['is_active' => true, 'name' => 'Operator Test']);
 
         $this->actingAs($user)
+            ->get(route('closed-training-cases.create'))
+            ->assertOk()
+            ->assertSee('name="training_offer_id"', false)
+            ->assertSee('Brak powiązania z ofertą', false);
+
+        $this->actingAs($user)
             ->post(route('closed-training-cases.store'), [
                 'topic' => 'Szkolenie rady przykładowej',
                 'contact_name' => 'Osoba kontaktowa',
@@ -131,6 +137,7 @@ class ClosedTrainingCaseTest extends TestCase
         $this->assertSame('Oddzwonić i potwierdzić potrzeby.', $case->next_action);
         $this->assertSame(ClosedTrainingCase::INSTITUTION_PRIMARY, $case->institution_type);
         $this->assertNull($case->institution_type_other);
+        $this->assertNull($case->training_offer_id);
 
         $this->actingAs($user)
             ->get(route('closed-training-cases.show', $case))
@@ -440,6 +447,8 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertSee('Zakończona')
             ->assertSee('Przeprowadzone')
             ->assertSee('Anulowane')
+            ->assertSee('id="next_action_at_clear"', false)
+            ->assertSee('>BRAK</button>', false)
             ->assertDontSee('value="scheduled"', false)
             ->assertDontSee('value="waiting"', false);
 
@@ -463,7 +472,7 @@ class ClosedTrainingCaseTest extends TestCase
                 'closed_outcome' => ClosedTrainingCase::CLOSED_OUTCOME_DELIVERED,
                 'assignee_user_id' => $user->id,
                 'next_action' => 'Wysłać ankietę.',
-                'next_action_at' => null,
+                'next_action_at' => '',
             ])
             ->assertRedirect(route('closed-training-cases.show', $case));
 
@@ -471,6 +480,7 @@ class ClosedTrainingCaseTest extends TestCase
         $this->assertSame(ClosedTrainingCase::STATUS_CLOSED, $case->status);
         $this->assertSame(ClosedTrainingCase::CLOSED_OUTCOME_DELIVERED, $case->closed_outcome);
         $this->assertNotNull($case->closed_at);
+        $this->assertNull($case->next_action_at);
         $this->assertTrue(
             $case->events()->where('body', 'like', '%Status: W toku → Zakończona%')->exists()
         );
@@ -761,6 +771,62 @@ class ClosedTrainingCaseTest extends TestCase
             ->assertOk()
             ->assertSee('Nie podano')
             ->assertDontSee('(temat nie określony)');
+    }
+
+    public function test_manual_case_can_link_training_offer_from_catalog(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        config(['services.pnedu_frontend_url' => 'https://pnedu.pl']);
+        $offer = TrainingOffer::query()->create([
+            'title' => 'Oferta z katalogu na create',
+            'slug' => 'oferta-z-katalogu-na-create',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('closed-training-cases.create'))
+            ->assertOk()
+            ->assertSee('Oferta z katalogu na create', false)
+            ->assertSee('name="client_price"', false)
+            ->assertSee('Potwierdzone ze szkołą', false);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.store'), [
+                'topic' => 'Temat ręczny przy ofercie',
+                'contact_name' => 'Osoba kontaktowa',
+                'institution_type' => ClosedTrainingCase::INSTITUTION_PRIMARY,
+                'preferred_format' => ClosedTrainingCase::FORMAT_ONLINE,
+                'training_offer_id' => $offer->id,
+                'client_price' => '2500.5',
+                'client_price_confirmed' => '1',
+                'message' => 'Telefon o ofertę z katalogu.',
+                'inquired_at' => '2026-10-15T10:00',
+            ])
+            ->assertRedirect();
+
+        $case = ClosedTrainingCase::query()->where('topic', 'Temat ręczny przy ofercie')->first();
+        $this->assertNotNull($case);
+        $this->assertSame($offer->id, (int) $case->training_offer_id);
+        $this->assertSame('https://pnedu.pl/szkolenia-rad-pedagogicznych/oferta-z-katalogu-na-create', $case->offer_url);
+        $this->assertSame('Oferta z katalogu na create', $case->submitted_payload['offer_title'] ?? null);
+        $this->assertSame('Temat ręczny przy ofercie', $case->topic);
+        $this->assertSame('2500.50', (string) $case->client_price);
+        $this->assertNotNull($case->client_price_confirmed_at);
+
+        $this->actingAs($user)
+            ->post(route('closed-training-cases.store'), [
+                'topic' => 'Temat bez ceny potwierdzonej',
+                'contact_name' => 'Osoba kontaktowa',
+                'institution_type' => ClosedTrainingCase::INSTITUTION_PRIMARY,
+                'client_price_confirmed' => '1',
+                'message' => 'Checkbox bez ceny.',
+                'inquired_at' => '2026-10-15T11:00',
+            ])
+            ->assertRedirect();
+
+        $withoutPrice = ClosedTrainingCase::query()->where('topic', 'Temat bez ceny potwierdzonej')->first();
+        $this->assertNotNull($withoutPrice);
+        $this->assertNull($withoutPrice->client_price);
+        $this->assertNull($withoutPrice->client_price_confirmed_at);
     }
 
     public function test_manual_case_stores_other_institution_type_only_with_detail(): void

@@ -161,6 +161,7 @@ class ClosedTrainingCaseController extends Controller
     {
         return view('closed-training-cases.create', [
             'users' => $this->activeUsers(),
+            'offers' => TrainingOffer::query()->orderBy('title')->get(['id', 'title']),
         ]);
     }
 
@@ -169,6 +170,10 @@ class ClosedTrainingCaseController extends Controller
         $request->merge([
             'institution_www' => $this->normalizeWww($request->input('institution_www')),
         ]);
+
+        if ($request->input('client_price') === '') {
+            $request->merge(['client_price' => null]);
+        }
 
         $data = $request->validate([
             'topic' => 'required|string|max:255',
@@ -183,6 +188,9 @@ class ClosedTrainingCaseController extends Controller
                 fn () => $request->input('institution_type') === ClosedTrainingCase::INSTITUTION_OTHER
             )],
             'preferred_format' => ['nullable', Rule::in(array_keys(ClosedTrainingCase::formatOptions()))],
+            'training_offer_id' => ['nullable', 'integer', Rule::exists('training_offers', 'id')],
+            'client_price' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
+            'client_price_confirmed' => ['nullable', 'boolean'],
             'message' => 'required|string|max:3000',
             'inquired_at' => 'required|date',
             'assignee_user_id' => ['nullable', 'integer', Rule::exists('users', 'id')],
@@ -197,12 +205,21 @@ class ClosedTrainingCaseController extends Controller
             'institution_type_other.required' => 'Podaj rodzaj placówki.',
             'pedagogical_council_size.integer' => 'Podaj liczbę osób w radzie pedagogicznej.',
             'pedagogical_council_size.min' => 'Liczba osób w radzie musi być co najmniej 1.',
+            'training_offer_id.exists' => 'Wybierz ofertę z katalogu.',
+            'client_price.numeric' => 'Cena dla szkoły musi być liczbą.',
             'message.required' => 'Opisz, czego dotyczy sprawa.',
             'inquired_at.required' => 'Podaj datę pierwszego zapytania.',
             'inquired_at.date' => 'Podaj poprawną datę pierwszego zapytania.',
         ]);
 
         $data = $this->normalizeInstitutionType($data);
+        $offerData = $this->offerAttributesFromRequest($request);
+        $clientPrice = array_key_exists('client_price', $data) && $data['client_price'] !== null
+            ? number_format((float) $data['client_price'], 2, '.', '')
+            : null;
+        $clientPriceConfirmedAt = ($clientPrice !== null && $request->boolean('client_price_confirmed'))
+            ? now()
+            : null;
 
         $case = ClosedTrainingCase::query()->create([
             'source' => ClosedTrainingCase::SOURCE_MANUAL,
@@ -210,6 +227,10 @@ class ClosedTrainingCaseController extends Controller
             'waiting_on' => ClosedTrainingCase::WAITING_ON_PNE,
             'topic' => $data['topic'],
             'preferred_format' => $data['preferred_format'] ?? null,
+            'training_offer_id' => $offerData['training_offer_id'],
+            'offer_url' => $offerData['offer_url'],
+            'client_price' => $clientPrice,
+            'client_price_confirmed_at' => $clientPriceConfirmedAt,
             'contact_name' => $data['contact_name'],
             'contact_email' => $data['contact_email'] ?? null,
             'contact_phone' => $data['contact_phone'] ?? null,
@@ -229,12 +250,14 @@ class ClosedTrainingCaseController extends Controller
                 'institution_type' => $data['institution_type'],
                 'institution_type_other' => $data['institution_type_other'] ?? null,
                 'preferred_format' => $data['preferred_format'] ?? null,
+                'training_offer_id' => $offerData['training_offer_id'],
+                'offer_title' => $offerData['offer_title'],
                 'topic' => $data['topic'],
                 'message' => $data['message'],
             ]),
             'assignee_user_id' => $data['assignee_user_id'] ?? null,
             'next_action' => $this->blankToNull($data['next_action'] ?? null),
-            'next_action_at' => $data['next_action_at'] ?? null,
+            'next_action_at' => $this->blankToNull($data['next_action_at'] ?? null),
         ]);
 
         $this->cases->recordCreated($case, $request->user(), 'Sprawa wpisana ręcznie w panelu.');
@@ -491,7 +514,7 @@ class ClosedTrainingCaseController extends Controller
             'closed_outcome' => $this->blankToNull($data['closed_outcome'] ?? null),
             'assignee_user_id' => $data['assignee_user_id'] ?? null,
             'next_action' => $this->blankToNull($data['next_action'] ?? null),
-            'next_action_at' => $data['next_action_at'] ?? null,
+            'next_action_at' => $this->blankToNull($data['next_action_at'] ?? null),
         ];
 
         // Puste „—” = bez zmiany dotychczasowego ruchu. Jawna wartość (w tym „Brak”) zapisuje się.
@@ -1097,18 +1120,38 @@ class ClosedTrainingCaseController extends Controller
             ];
         }
 
-        $offerId = $this->blankToNull($request->input('training_offer_id'));
-        if ($offerId === null) {
+        $offer = $this->offerAttributesFromRequest($request);
+        if ($offer['training_offer_id'] === null) {
             return [
                 'training_offer_id' => null,
                 'offer_url' => null,
             ];
         }
 
-        if ((int) $offerId === (int) $case->training_offer_id) {
+        if ((int) $offer['training_offer_id'] === (int) $case->training_offer_id) {
             return [
                 'training_offer_id' => $case->training_offer_id,
                 'offer_url' => $case->offer_url,
+            ];
+        }
+
+        return [
+            'training_offer_id' => $offer['training_offer_id'],
+            'offer_url' => $offer['offer_url'],
+        ];
+    }
+
+    /**
+     * @return array{training_offer_id: ?int, offer_url: ?string, offer_title: ?string}
+     */
+    private function offerAttributesFromRequest(Request $request): array
+    {
+        $offerId = $this->blankToNull($request->input('training_offer_id'));
+        if ($offerId === null) {
+            return [
+                'training_offer_id' => null,
+                'offer_url' => null,
+                'offer_title' => null,
             ];
         }
 
@@ -1118,6 +1161,7 @@ class ClosedTrainingCaseController extends Controller
         return [
             'training_offer_id' => $offer->id,
             'offer_url' => $base.'/szkolenia-rad-pedagogicznych/'.$offer->slug,
+            'offer_title' => $offer->title,
         ];
     }
 

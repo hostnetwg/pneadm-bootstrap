@@ -125,6 +125,33 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="training_offer_id" class="form-label">Oferta</label>
+                        <select name="training_offer_id" id="training_offer_id" class="form-select @error('training_offer_id') is-invalid @enderror">
+                            <option value="">Brak powiązania z ofertą</option>
+                            @foreach($offers as $offer)
+                                <option value="{{ $offer->id }}" @selected((string) old('training_offer_id') === (string) $offer->id)>{{ $offer->title }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text">Oferta z katalogu na pnedu.pl (szkolenia rad pedagogicznych). Temat szkolenia wpisujesz osobno.</div>
+                        @error('training_offer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
+                    <div class="mb-3" style="max-width: 16rem;">
+                        <label for="client_price" class="form-label">Cena dla szkoły (brutto)</label>
+                        <input type="number" step="0.01" min="0" name="client_price" id="client_price"
+                               value="{{ old('client_price') }}"
+                               class="form-control @error('client_price') is-invalid @enderror"
+                               placeholder="np. 2500.00">
+                        @error('client_price')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-check mt-2">
+                            <input type="checkbox" class="form-check-input" name="client_price_confirmed" id="client_price_confirmed" value="1"
+                                   @checked(old('client_price_confirmed') == '1')>
+                            <label class="form-check-label" for="client_price_confirmed">Potwierdzone ze szkołą</label>
+                        </div>
+                        <div class="form-text">Traffi do ustaleń na karcie sprawy. Bez ceny checkbox nie zapisuje potwierdzenia.</div>
+                    </div>
+
+                    <div class="mb-3">
                         <label for="message" class="form-label">Opis sprawy <span class="text-danger">*</span></label>
                         <textarea name="message" id="message" rows="5" class="form-control @error('message') is-invalid @enderror" required>{{ old('message') }}</textarea>
                         @error('message')<div class="invalid-feedback">{{ $message }}</div>@enderror

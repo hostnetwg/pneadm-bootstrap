@@ -846,8 +846,12 @@
                             </div>
                             <div class="mb-3">
                                 <label for="next_action_at" class="form-label">Termin następnego działania</label>
-                                <input type="datetime-local" name="next_action_at" id="next_action_at" value="{{ old('next_action_at', $case->next_action_at?->format('Y-m-d\TH:i')) }}" class="form-control @error('next_action_at') is-invalid @enderror">
-                                @error('next_action_at')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <div class="input-group">
+                                    <input type="datetime-local" name="next_action_at" id="next_action_at" value="{{ old('next_action_at', $case->next_action_at?->format('Y-m-d\TH:i')) }}" class="form-control @error('next_action_at') is-invalid @enderror">
+                                    <button type="button" class="btn btn-outline-secondary" id="next_action_at_clear" title="Wyczyść termin następnego działania">BRAK</button>
+                                </div>
+                                @error('next_action_at')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                                <div class="form-text">„BRAK” czyści termin (np. po zamknięciu sprawy). Zapisz obsługę, żeby utrwalić.</div>
                             </div>
                             <button type="submit" class="btn btn-primary">Zapisz obsługę</button>
                         </div>
@@ -1310,6 +1314,14 @@
                 statusSelect.addEventListener('change', syncClosedOutcome);
             }
             syncClosedOutcome();
+
+            document.getElementById('next_action_at_clear')?.addEventListener('click', function () {
+                const nextActionAt = document.getElementById('next_action_at');
+                if (nextActionAt) {
+                    nextActionAt.value = '';
+                    nextActionAt.focus();
+                }
+            });
 
             const sendForm = document.getElementById('closed-training-case-email-form');
             let emailEditorReady = Promise.resolve();
