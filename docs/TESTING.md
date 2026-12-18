@@ -72,6 +72,7 @@ Testy integracyjne z prawdziwym API Sendy — wyjątki mockowane przez `Http::fa
 | Dopisanie do nagrania po szkoleniu | `--filter=RecordingEnrollmentApiTest`; **pnedu:** `--filter=RecordingEnrollmentTest` (założenie konta pomijane, gdy `testing.users` nie ma `deleted_at` / `first_name` / `email_verified_at`; nie równolegle z suite pneadm); kanon: [RECORDING_ENROLLMENT.md](./RECORDING_ENROLLMENT.md) |
 | Link do nagrania dla szkoły (bez konta) | `--filter=CourseRecordingShareLinkTest`; **pnedu:** `--filter=RecordingShareTest` (pomijany, gdy w `testing` nie ma `course_recording_share_links`; nie równolegle z suite pneadm); kanon: [RECORDING_SHARE_LINKS.md](./RECORDING_SHARE_LINKS.md) |
 | ClickMeeting lista → courses | `--filter=ClickMeetingTrainingAdminTest`; kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md) |
+| ClickMeeting: utwórz wydarzenie z edycji szkolenia | `--filter=ClickMeetingCourseCreateTest`; kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md) |
 | Historia wersji ADM / pnedu.pl | `--filter=ReleaseChangelog`; mail `--filter=ReleaseChangelogNotify`; kanon: [CHANGELOG_VERSIONING.md](./CHANGELOG_VERSIONING.md) |
 | ClickMeeting sync `room_url` / maile live | `--filter=ClickMeetingTrainingAdminTest`, `--filter=ParticipantLiveMeetingLinkMailServiceTest` |
 | Ręczne dodanie/usunięcie uczestnika + token CM | `--filter=ParticipantManualClickMeetingTest`, `--filter=ParticipantLiveAccessServiceTest`; kanon: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNEDU_PROVISION.md) |

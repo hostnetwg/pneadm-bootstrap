@@ -2,6 +2,12 @@
 
 Krótka numeracja panelu. Szczegóły zawsze w `docs/`. Nowy numer wersji (np. 1.1) tylko po potwierdzeniu Waldemara. Hotfixy dopisujemy do bieżącej wersji.
 
+## 1.9 — 2026-12-18
+
+Na [edycji szkolenia](/courses) online, gdy nie ma jeszcze ID ClickMeeting, jest **Utwórz wydarzenie w ClickMeeting**. Powstaje pokój z zapisanym tytułem, terminem i prowadzącym. Panel zapisuje ID oraz linki i ClickMeeting wysyła prowadzącemu zaproszenie. Szkolenie zamknięte dostaje dostęp „Dla wszystkich”, otwarte — tokeny. Zwykły zapis szkolenia pokoju nie tworzy.
+
+- Kanon: [CLICKMEETING_TRAININGS.md](docs/CLICKMEETING_TRAININGS.md)
+
 ## 1.8 — 2026-12-01
 
 Na [liście szkoleń](/courses) otwórz szkolenie, które ma nagranie. Na karcie jest **Link do nagrania dla szkoły**. Każda szkoła dostaje własny adres. Nauczyciel otwiera nagranie na pnedu.pl bez konta i bez logowania. Link ma datę ważności, opcjonalne hasło i licznik odtworzeń.

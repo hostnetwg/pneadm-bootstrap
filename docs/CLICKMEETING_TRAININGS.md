@@ -5,9 +5,22 @@ Status: wdrożone lokalnie
 
 ## Cel
 
-ClickMeeting jest źródłem prawdy dla płatnych szkoleń online: najpierw powstaje wydarzenie w ClickMeeting (i zaproszenie do trenera), dopiero potem rekord w `courses`.
+ClickMeeting jest źródłem prawdy dla płatnych szkoleń online. Są dwie ścieżki:
+
+- najpierw wydarzenie w ClickMeeting, potem **Dodaj do szkoleń** z `/clickmeeting/trainings`,
+- albo zapisane szkolenie online w ADM, a na `/courses/{id}/edit` przycisk **Utwórz wydarzenie w ClickMeeting** (tylko gdy pole ID jest puste).
 
 Lista `/clickmeeting/trainings` pokazuje wydarzenia z API i oznacza, które mają już szkolenie w panelu. Z tej listy można otworzyć formularz `/courses/create` z częściowo uzupełnionymi danymi. Zapis nadal jest ręczny.
+
+## Utworzenie wydarzenia z edycji szkolenia
+
+Przycisk jest na `/courses/{id}/edit`, pod polem **ID wydarzenia ClickMeeting**, gdy szkolenie jest online i ID jest puste. Potwierdzenie w modalu Bootstrap. Bierze **zapisany** tytuł, `start_date` / `end_date` i prowadzącego — nie treść formularza, której jeszcze nie zapisano.
+
+`POST /v1/conferences`: `room_type=webinar`, `permanent_room=0`, `timezone=Europe/Warsaw`, czas trwania z różnicy dat (`H:MM`). Szkolenie **zamknięte** dostaje `access_type=1` (Dla wszystkich), **otwarte** — `access_type=3` (Tokeny).
+
+Po sukcesie panel zapisuje `clickmeeting_event_id`, `platform=ClickMeeting`, `meeting_link` i `presenter_meeting_link`, dociąga pokój z `GET /conferences/{id}`, ustawia stronę podziękowania i wysyła prowadzącemu zaproszenie `role=presenter` na e-mail z kartoteki. Brak prowadzącego, e-maila albo daty końca zatrzymuje akcję przed wywołaniem API. Błąd utworzenia nie zapisuje ID. Gdy pokój powstanie, a zaproszenie albo linki padną, ID zostaje i operator widzi ostrzeżenie.
+
+Zwykły zapis szkolenia nie tworzy pokoju.
 
 ## Powiązanie
 
@@ -128,5 +141,6 @@ Smoke:
 ```bash
 sail test --filter=ClickMeetingTrainingAdminTest
 sail test --filter=ClickMeetingServiceTest
+sail test --filter=ClickMeetingCourseCreateTest
 sail test --filter=ParticipantLiveMeetingLinkMailServiceTest
 ```

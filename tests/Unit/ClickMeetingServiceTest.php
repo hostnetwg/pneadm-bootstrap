@@ -369,4 +369,73 @@ class ClickMeetingServiceTest extends TestCase
             'room_url' => 'https://pnedu.clickmeeting.com/rada-test',
         ]));
     }
+
+    public function test_create_conference_posts_scheduled_webinar(): void
+    {
+        Http::fake([
+            'api.clickmeeting.com/v1/conferences' => Http::response([
+                'room' => [
+                    'id' => 10099001,
+                    'name' => 'Mobbing w placówce',
+                    'room_url' => 'https://pnedu.clickmeeting.com/mobbing/',
+                    'access_type' => 1,
+                ],
+            ], 200),
+        ]);
+
+        config([
+            'services.clickmeeting.url' => 'https://api.clickmeeting.com/v1/',
+            'services.clickmeeting.token' => 'test-api-key',
+        ]);
+
+        $result = app(ClickMeetingService::class)->createConference(
+            'Mobbing w placówce',
+            '2026-12-20 10:00:00',
+            '3:00',
+            ClickMeetingService::ACCESS_TYPE_OPEN,
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame('10099001', $result['event_id']);
+        $this->assertSame('https://pnedu.clickmeeting.com/mobbing/', $result['conference']['room_url']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.clickmeeting.com/v1/conferences'
+                && $request->method() === 'POST'
+                && $request['name'] === 'Mobbing w placówce'
+                && $request['room_type'] === 'webinar'
+                && (string) $request['permanent_room'] === '0'
+                && (string) $request['access_type'] === '1'
+                && $request['starts_at'] === '2026-12-20 10:00:00'
+                && $request['duration'] === '3:00'
+                && $request['timezone'] === 'Europe/Warsaw';
+        });
+    }
+
+    public function test_invite_presenter_sends_presenter_role(): void
+    {
+        Http::fake([
+            'api.clickmeeting.com/v1/conferences/10099001/invitation/email/pl' => Http::response(['status' => 'OK'], 200),
+        ]);
+
+        config([
+            'services.clickmeeting.url' => 'https://api.clickmeeting.com/v1/',
+            'services.clickmeeting.token' => 'test-api-key',
+        ]);
+
+        $result = app(ClickMeetingService::class)->invitePresenter(
+            '10099001',
+            'Anna',
+            'Nowak',
+            'anna.nowak@example.test',
+        );
+
+        $this->assertTrue($result['success']);
+
+        Http::assertSent(function ($request) {
+            return $request->url() === 'https://api.clickmeeting.com/v1/conferences/10099001/invitation/email/pl'
+                && $request['role'] === 'presenter'
+                && $request['attendees'][0]['email'] === 'anna.nowak@example.test';
+        });
+    }
 }

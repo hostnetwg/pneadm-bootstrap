@@ -56,6 +56,15 @@
                     @csrf
                 </form>
             @endif
+            @if($course->type === 'online' && $clickMeetingEventId === '')
+                <form id="create-clickmeeting-event-form"
+                      action="{{ route('courses.create-clickmeeting-event', $course->id) }}"
+                      method="POST"
+                      class="d-none"
+                      data-loading-submit>
+                    @csrf
+                </form>
+            @endif
 
             <!-- Błędy walidacji -->
             @if($errors->any())
@@ -256,6 +265,18 @@
                         <input type="text" name="clickmeeting_event_id" class="form-control" id="clickmeeting_event_id"
                             value="{{ old('clickmeeting_event_id', $course->onlineDetails->clickmeeting_event_id ?? '') }}">
                         <small class="text-muted d-block">Wypełnij dla kursów online prowadzonych na ClickMeeting.</small>
+                        @if($course->type === 'online' && $clickMeetingEventId === '')
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary mt-2"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#createClickMeetingEventModal">
+                                Utwórz wydarzenie w ClickMeeting
+                            </button>
+                            <div class="form-text">
+                                Bierze zapisany tytuł, termin i prowadzącego. Szkolenie zamknięte dostaje dostęp „Dla wszystkich”, otwarte — tokeny.
+                                ClickMeeting wyśle prowadzącemu zaproszenie na e-mail z kartoteki.
+                            </div>
+                        @endif
                         @php
                             $liveRoomMode = old('live_room_mode');
                             if ($liveRoomMode === null) {
@@ -927,6 +948,39 @@ function previewHtml() {
 
 window.onload = toggleCourseFields;
 </script>
+@if($course->type === 'online' && trim((string) ($course->onlineDetails->clickmeeting_event_id ?? '')) === '')
+<div class="modal fade" id="createClickMeetingEventModal" tabindex="-1" aria-labelledby="createClickMeetingEventModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="createClickMeetingEventModalLabel">Utwórz wydarzenie w ClickMeeting</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Zamknij"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Powstanie pokój z zapisanym tytułem, datą i godziną tego szkolenia.</p>
+                <ul class="mb-2">
+                    <li>Tytuł: <strong>{{ $course->title }}</strong></li>
+                    <li>Start: <strong>{{ optional($course->start_date)->format('d.m.Y H:i') ?: 'brak' }}</strong></li>
+                    <li>Prowadzący: <strong>{{ $course->instructor?->full_title_name ?: 'brak — najpierw zapisz prowadzącego' }}</strong></li>
+                    <li>Dostęp: <strong>{{ $course->category === 'closed' ? 'Dla wszystkich' : 'Tokeny' }}</strong></li>
+                </ul>
+                <div class="alert alert-warning mb-0">
+                    ClickMeeting wyśle zaproszenie na e-mail prowadzącego. Najpierw zapisz zmiany w formularzu — przycisk bierze dane już zapisane, nie to, co właśnie wpisałeś.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Wróć</button>
+                <button type="submit"
+                        form="create-clickmeeting-event-form"
+                        class="btn btn-primary"
+                        data-loading-text="Tworzę wydarzenie…">
+                    Utwórz wydarzenie
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+@endif
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         let startDateInput = document.querySelector('input[name="start_date"]');

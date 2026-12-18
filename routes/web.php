@@ -573,6 +573,9 @@ Route::middleware(['auth', 'check.user.status'])->group(function () {
     Route::post('/courses/{id}/sync-clickmeeting-room-url', [CoursesController::class, 'syncClickMeetingRoomUrl'])
         ->whereNumber('id')
         ->name('courses.sync-clickmeeting-room-url');
+    Route::post('/courses/{id}/create-clickmeeting-event', [CoursesController::class, 'createClickMeetingEvent'])
+        ->whereNumber('id')
+        ->name('courses.create-clickmeeting-event');
     Route::delete('/courses/{id}', [CoursesController::class, 'destroy'])->whereNumber('id')->name('courses.destroy');
     Route::get('/courses/{id}/edit', [CoursesController::class, 'edit'])->whereNumber('id')->name('courses.edit');
     Route::put('/courses/{id}', [CoursesController::class, 'update'])->whereNumber('id')->name('courses.update');

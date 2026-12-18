@@ -13,6 +13,7 @@ use App\Models\FormOrder;
 use App\Models\Instructor;
 use App\Models\PaymentDisplayOption;
 use App\Models\TrainingOffer;
+use App\Services\ClickMeetingCourseCreateService;
 use App\Services\ClickMeetingCourseRoomUrlSyncService;
 use App\Services\ClickMeetingService;
 use App\Services\ClosedTrainingCaseService;
@@ -1024,6 +1025,28 @@ class CoursesController extends Controller
         return $redirect->with('success', $syncService->successMessage($result));
     }
 
+    public function createClickMeetingEvent(int $id, ClickMeetingCourseCreateService $createService): RedirectResponse
+    {
+        $course = Course::with(['onlineDetails', 'instructor'])->findOrFail($id);
+        $result = $createService->createForCourse($course);
+        $redirect = $this->redirectToCourseEdit($course->id);
+
+        if (! ($result['success'] ?? false)) {
+            return $redirect->with('error', $result['error'] ?? 'Nie udało się utworzyć wydarzenia w ClickMeeting.');
+        }
+
+        $redirect = $redirect->with(
+            'success',
+            'Utworzono wydarzenie ClickMeeting (ID '.$result['event_id'].') i zapisano je na szkoleniu.'
+        );
+
+        if (! empty($result['warning'])) {
+            $redirect = $redirect->with('warning', $result['warning']);
+        }
+
+        return $redirect;
+    }
+
     public function store(Request $request)
     {
         \Log::info('Dane formularza:', $request->all());
@@ -1238,7 +1261,7 @@ class CoursesController extends Controller
 
     public function edit($id, ClickMeetingCourseRoomUrlSyncService $roomUrlSync)
     {
-        $course = Course::with(['location', 'onlineDetails', 'participants', 'priceVariants', 'registrationSuccessor'])->findOrFail($id);
+        $course = Course::with(['instructor', 'location', 'onlineDetails', 'participants', 'priceVariants', 'registrationSuccessor'])->findOrFail($id);
         $instructors = Instructor::all();
 
         // Pobranie listy aktywnych szablonów certyfikatów

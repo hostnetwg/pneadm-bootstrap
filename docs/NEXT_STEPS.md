@@ -3,6 +3,10 @@
 Data utworzenia/aktualizacji: 2026-12-03
 Status: plan roboczy, do potwierdzenia przez właściciela
 
+## Ostatnio (2026-12-18) — Utwórz wydarzenie ClickMeeting z edycji szkolenia
+
+Na `/courses/{id}/edit`, gdy szkolenie jest online i nie ma ID ClickMeeting, jest **Utwórz wydarzenie w ClickMeeting**. Tworzy pokój z zapisanym tytułem, terminem i prowadzącym, zapisuje ID oraz linki, wysyła prowadzącemu zaproszenie. Zamknięte: dostęp „Dla wszystkich”. Otwarte: tokeny. Bez migracji. Kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md).
+
 ## Ostatnio (2026-12-17) — Losowa kolejność ofert rad pedagogicznych
 
 Na [ofertach szkoleń](/training-offers) jest checkbox **kolejność losowa**. Po zaznaczeniu katalog `/szkolenia-rad-pedagogicznych` i blok „Zamów szkolenie dla rady pedagogicznej” na stronie głównej pnedu.pl pokazują oferty losowo. Ręczna kolejność zostaje i wraca po odznaczeniu. Migracja: `2026_12_17_180000_create_training_offer_display_settings_table`. Kanon: [TRAINING_OFFERS.md](./TRAINING_OFFERS.md).

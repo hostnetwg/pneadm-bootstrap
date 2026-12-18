@@ -854,4 +854,209 @@ class ClickMeetingService
             ];
         }
     }
+
+    /**
+     * Tworzy jednorazowe wydarzenie. Czas startu to termin kalendarzowy PL (bez konwersji strefy).
+     *
+     * @return array{success: bool, error?: string, event_id?: string, conference?: array<string, mixed>, status_code?: int}
+     */
+    public function createConference(
+        string $name,
+        string $startsAt,
+        string $duration,
+        int $accessType,
+    ): array {
+        $config = $this->apiConfig();
+        if ($config === null) {
+            return [
+                'success' => false,
+                'error' => 'Brak konfiguracji ClickMeeting API token.',
+            ];
+        }
+
+        $name = trim($name);
+        $startsAt = trim($startsAt);
+        $duration = trim($duration);
+
+        if ($name === '') {
+            return [
+                'success' => false,
+                'error' => 'Brak tytułu szkolenia do utworzenia wydarzenia ClickMeeting.',
+            ];
+        }
+
+        if ($startsAt === '' || $duration === '') {
+            return [
+                'success' => false,
+                'error' => 'Brak terminu albo czasu trwania do utworzenia wydarzenia ClickMeeting.',
+            ];
+        }
+
+        if (! in_array($accessType, [self::ACCESS_TYPE_OPEN, self::ACCESS_TYPE_PASSWORD, self::ACCESS_TYPE_TOKEN], true)) {
+            return [
+                'success' => false,
+                'error' => 'Nieprawidłowy typ dostępu ClickMeeting.',
+            ];
+        }
+
+        try {
+            $response = Http::baseUrl($config['base_url'])
+                ->withHeaders(['X-Api-Key' => $config['api_key']])
+                ->asForm()
+                ->post('conferences', [
+                    'name' => $name,
+                    'room_type' => 'webinar',
+                    'permanent_room' => 0,
+                    'access_type' => $accessType,
+                    'starts_at' => $startsAt,
+                    'duration' => $duration,
+                    'timezone' => 'Europe/Warsaw',
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('ClickMeetingService: createConference failed', [
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                return [
+                    'success' => false,
+                    'error' => 'ClickMeeting zwrócił HTTP '.$response->status().' przy tworzeniu wydarzenia.',
+                    'status_code' => $response->status(),
+                ];
+            }
+
+            $conference = $this->extractCreatedRoomPayload($response->json());
+            $eventId = trim((string) ($conference['id'] ?? ''));
+            if ($eventId === '' || ! preg_match('/^\d{1,20}$/', $eventId)) {
+                return [
+                    'success' => false,
+                    'error' => 'ClickMeeting utworzył wydarzenie, ale nie zwrócił jego ID.',
+                    'status_code' => $response->status(),
+                ];
+            }
+
+            return [
+                'success' => true,
+                'event_id' => $eventId,
+                'conference' => $conference,
+                'status_code' => $response->status(),
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ClickMeetingService: createConference exception', [
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'error' => 'Błąd komunikacji z ClickMeeting: '.$e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Wysyła zaproszenie e-mail z rolą prezentera. Nie rejestruje uczestnika-słuchacza.
+     *
+     * @return array{success: bool, error?: string, status_code?: int}
+     */
+    public function invitePresenter(string $eventId, string $firstName, string $lastName, string $email): array
+    {
+        $config = $this->apiConfig();
+        if ($config === null) {
+            return [
+                'success' => false,
+                'error' => 'Brak konfiguracji ClickMeeting API token.',
+            ];
+        }
+
+        $eventId = trim($eventId);
+        $email = trim($email);
+        $firstName = trim($firstName);
+        $lastName = trim($lastName);
+
+        if ($eventId === '' || ! preg_match('/^\d{1,20}$/', $eventId)) {
+            return [
+                'success' => false,
+                'error' => 'Nieprawidłowe ID wydarzenia ClickMeeting.',
+            ];
+        }
+
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return [
+                'success' => false,
+                'error' => 'Brak poprawnego e-maila prowadzącego.',
+            ];
+        }
+
+        if ($firstName === '') {
+            $firstName = 'Prowadzący';
+        }
+        if ($lastName === '') {
+            $lastName = $firstName;
+        }
+
+        try {
+            $response = Http::baseUrl($config['base_url'])
+                ->withHeaders(['X-Api-Key' => $config['api_key']])
+                ->asForm()
+                ->post('conferences/'.urlencode($eventId).'/invitation/email/pl', [
+                    'attendees' => [
+                        [
+                            'email' => $email,
+                            'firstname' => $firstName,
+                            'lastname' => $lastName,
+                        ],
+                    ],
+                    'template' => 'advanced',
+                    'role' => 'presenter',
+                ]);
+
+            if (! $response->successful()) {
+                Log::warning('ClickMeetingService: invitePresenter failed', [
+                    'event_id' => $eventId,
+                    'email' => $email,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+
+                return [
+                    'success' => false,
+                    'error' => 'ClickMeeting zwrócił HTTP '.$response->status().' przy zaproszeniu prowadzącego.',
+                    'status_code' => $response->status(),
+                ];
+            }
+
+            return [
+                'success' => true,
+                'status_code' => $response->status(),
+            ];
+        } catch (\Throwable $e) {
+            Log::error('ClickMeetingService: invitePresenter exception', [
+                'event_id' => $eventId,
+                'email' => $email,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'error' => 'Błąd komunikacji z ClickMeeting: '.$e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function extractCreatedRoomPayload(mixed $payload): array
+    {
+        if (! is_array($payload)) {
+            return [];
+        }
+
+        if (isset($payload['room']) && is_array($payload['room'])) {
+            return $payload['room'];
+        }
+
+        return $this->extractConferencePayload($payload);
+    }
 }
