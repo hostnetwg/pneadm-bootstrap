@@ -33,7 +33,7 @@ Na `/courses`, w kolumnie instruktora pod rozliczeniem, jest link **Notatka**. W
 
 ## Ostatnio (2026-11-25) — Panel trenera na pnedu.pl
 
-Administrator włącza panel na karcie instruktora i osobno SMS. Sprawa wchodzi do panelu dopiero po **Wyślij**. Trener widzi zapytanie, wiadomość administratora i wpisuje termin. Gdy sprawa ma powiązane szkolenie, widzi ustalony termin ze szkolenia i może zaproponować nową datę (bez zmiany daty w szkoleniu). Dzwonek i e-mail idą w obie strony. SMS idzie tylko do trenera, gdy jest włączony. Kanon: [TRAINER_PORTAL.md](./TRAINER_PORTAL.md). Deploy: [2026-11-trainer-portal-deploy.md](./deploy/2026-11-trainer-portal-deploy.md).
+Administrator włącza panel na karcie instruktora i osobno SMS. Sprawa wchodzi do panelu dopiero po **Wyślij**. Trener widzi zapytanie, wiadomość administratora i wpisuje termin. Gdy sprawa ma powiązane szkolenie, widzi ustalony termin ze szkolenia i może zaproponować nową datę (bez zmiany daty w szkoleniu). Przy ustalonym terminie ma linki do Google i Apple (iCalendar), jak w mailu ze sprawy. Dzwonek i e-mail idą w obie strony. SMS idzie tylko do trenera, gdy jest włączony. Kanon: [TRAINER_PORTAL.md](./TRAINER_PORTAL.md). Deploy: [2026-11-trainer-portal-deploy.md](./deploy/2026-11-trainer-portal-deploy.md).
 
 ## Ostatnio (2026-11-17) — Jeden list o przeniesieniu kursów na pnedu.pl
 
