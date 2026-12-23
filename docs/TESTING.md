@@ -74,6 +74,7 @@ Testy integracyjne z prawdziwym API Sendy — wyjątki mockowane przez `Http::fa
 | ClickMeeting lista → courses | `--filter=ClickMeetingTrainingAdminTest`; kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md) |
 | ClickMeeting: utwórz wydarzenie z edycji szkolenia | `--filter=ClickMeetingCourseCreateTest`; kanon: [CLICKMEETING_TRAININGS.md](./CLICKMEETING_TRAININGS.md) |
 | Historia wersji ADM / pnedu.pl | `--filter=ReleaseChangelog`; mail `--filter=ReleaseChangelogNotify`; kanon: [CHANGELOG_VERSIONING.md](./CHANGELOG_VERSIONING.md) |
+| Świąteczna karta na stronie głównej pnedu | **pnedu:** `sail artisan test --filter=HomepageChristmasCardTest` (widoczna 6 stycznia 2027, znika 7 stycznia); kanon: [pnedu/docs/HOMEPAGE_CHRISTMAS_CARD.md](../../pnedu/docs/HOMEPAGE_CHRISTMAS_CARD.md) |
 | ClickMeeting sync `room_url` / maile live | `--filter=ClickMeetingTrainingAdminTest`, `--filter=ParticipantLiveMeetingLinkMailServiceTest` |
 | Ręczne dodanie/usunięcie uczestnika + token CM | `--filter=ParticipantManualClickMeetingTest`, `--filter=ParticipantLiveAccessServiceTest`; kanon: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNEDU_PROVISION.md) |
 | Wiadomość do wszystkich uczestników szkolenia | `--filter=ParticipantCustomNoticeMailTest`; kanon: [FORM_ORDERS_PNEDU_PROVISION.md](./FORM_ORDERS_PNEDU_PROVISION.md) |

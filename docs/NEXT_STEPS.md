@@ -1,7 +1,11 @@
 # Następne Kroki
 
-Data utworzenia/aktualizacji: 2026-12-03
+Data utworzenia/aktualizacji: 2026-12-23
 Status: plan roboczy, do potwierdzenia przez właściciela
+
+## Ostatnio (2026-12-23) — Świąteczna karta na stronie głównej pnedu.pl
+
+Na stronie głównej, pod niebieskim paskiem akredytacji, jest interaktywna karta „Wesołych Świąt” z logo PNE. Baner jest szeroki, z kometą i melodią (flet, celesta, smyczki) po kliknięciu. Karta jest widoczna do końca 6 stycznia 2027 (czas polski) i od 7 stycznia znika sama. Waldemar zaakceptował produkcję 2026-12-23. Kanon: [pnedu/docs/HOMEPAGE_CHRISTMAS_CARD.md](../../pnedu/docs/HOMEPAGE_CHRISTMAS_CARD.md). Deploy: [2026-12-homepage-christmas-card-deploy.md](./deploy/2026-12-homepage-christmas-card-deploy.md).
 
 ## Ostatnio (2026-12-18) — Utwórz wydarzenie ClickMeeting z edycji szkolenia
 
