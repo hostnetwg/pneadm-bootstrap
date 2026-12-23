@@ -26,7 +26,7 @@ git pull origin main
 ## Sprawdzenie
 
 1. [pnedu.pl](https://pnedu.pl/) — pod paskiem akredytacji jest karta z logo, „Wesołych Świąt” i przyciskiem **Włącz melodię**.
-2. Klik w kartę wzbija śnieg. Przycisk włącza i wycisza melodię.
+2. Klik w kartę wzbija śnieg. Przycisk włącza i wycisza melodię. Po przełączeniu na inną zakładkę albo okno dzwonki i melodia milkną; po powrocie melodia gra dalej, jeśli była włączona.
 3. Na telefonie karta jest wyższa, tytuł i przycisk się mieszczą.
 4. Od 7 stycznia 2027 karta znika sama; pasek akredytacji zostaje.
 
